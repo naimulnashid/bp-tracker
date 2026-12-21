@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+.next/
+.astro/
+out/
+.gradle/
+apps/android/build/
+apps/android/app/build/
+apps/android/.gradle/
+
+# Native binaries & signing keys
+*.apk
+*.aab
+*.ipa
+*.jks
+*.keystore
+local.properties
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+!.env.local.example
+
+# Real data & exports (never commit personal medical records)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.csv
+bp-tracker-*.json
+
+# Logs
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tsbuildinfo

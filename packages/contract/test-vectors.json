@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "description": "Shared cross-platform parity test vectors executed by both TypeScript (Vitest) and Kotlin (JUnit).",
+  "bpLimits": {
+    "systolic": { "min": 40, "max": 300 },
+    "diastolic": { "min": 20, "max": 200 },
+    "pulse": { "min": 20, "max": 250 }
+  },
+  "bpClassification": [
+    {
+      "name": "low systolic and low diastolic",
+      "systolic": 85,
+      "diastolic": 55,
+      "expected": "hypotension"
+    },
+    { "name": "low systolic only", "systolic": 89, "diastolic": 70, "expected": "hypotension" },
+    { "name": "low diastolic only", "systolic": 110, "diastolic": 59, "expected": "hypotension" },
+    {
+      "name": "hypotension upper boundary is optimal",
+      "systolic": 90,
+      "diastolic": 60,
+      "expected": "optimal"
+    },
+    { "name": "optimal upper boundary", "systolic": 119, "diastolic": 79, "expected": "optimal" },
+    { "name": "normal systolic cutoff", "systolic": 120, "diastolic": 75, "expected": "normal" },
+    { "name": "normal diastolic cutoff", "systolic": 115, "diastolic": 80, "expected": "normal" },
+    { "name": "normal upper boundary", "systolic": 129, "diastolic": 84, "expected": "normal" },
+    {
+      "name": "high-normal systolic cutoff",
+      "systolic": 130,
+      "diastolic": 80,
+      "expected": "high_normal"
+    },
+    {
+      "name": "high-normal diastolic cutoff",
+      "systolic": 125,
+      "diastolic": 85,
+      "expected": "high_normal"
+    },
+    {
+      "name": "high-normal upper boundary",
+      "systolic": 139,
+      "diastolic": 89,
+      "expected": "high_normal"
+    },
+    { "name": "grade 1 systolic cutoff", "systolic": 140, "diastolic": 85, "expected": "grade1" },
+    { "name": "grade 1 diastolic cutoff", "systolic": 125, "diastolic": 90, "expected": "grade1" },
+    {
+      "name": "hypertension takes precedence over low diastolic",
+      "systolic": 145,
+      "diastolic": 55,
+      "expected": "grade1"
+    },
+    {
+      "name": "hypertension takes precedence over low systolic",
+      "systolic": 85,
+      "diastolic": 95,
+      "expected": "grade1"
+    },
+    { "name": "grade 1 upper boundary", "systolic": 159, "diastolic": 99, "expected": "grade1" },
+    { "name": "grade 2 systolic cutoff", "systolic": 160, "diastolic": 95, "expected": "grade2" },
+    { "name": "grade 2 diastolic cutoff", "systolic": 135, "diastolic": 100, "expected": "grade2" },
+    { "name": "grade 2 upper boundary", "systolic": 179, "diastolic": 109, "expected": "grade2" },
+    { "name": "grade 3 systolic cutoff", "systolic": 180, "diastolic": 95, "expected": "grade3" },
+    { "name": "grade 3 diastolic cutoff", "systolic": 140, "diastolic": 110, "expected": "grade3" },
+    {
+      "name": "isolated grade 3 with low diastolic",
+      "systolic": 185,
+      "diastolic": 58,
+      "expected": "grade3"
+    }
+  ],
+  "pulseClassification": [
+    { "name": "bradycardia", "pulse": 45, "expected": "low" },
+    { "name": "low upper boundary", "pulse": 59, "expected": "low" },
+    { "name": "normal lower boundary", "pulse": 60, "expected": "normal" },
+    { "name": "typical resting pulse", "pulse": 72, "expected": "normal" },
+    { "name": "normal upper boundary", "pulse": 100, "expected": "normal" },
+    { "name": "tachycardia lower boundary", "pulse": 101, "expected": "high" },
+    { "name": "fast pulse", "pulse": 135, "expected": "high" }
+  ],
+  "summarize": [
+    {
+      "name": "empty series returns null",
+      "values": [],
+      "expected": null
+    },
+    {
+      "name": "single value",
+      "values": [120],
+      "expected": {
+        "count": 1,
+        "mean": 120,
+        "min": 120,
+        "max": 120,
+        "median": 120,
+        "stdDev": 0,
+        "p25": 120,
+        "p75": 120
+      }
+    },
+    {
+      "name": "five unsorted readings",
+      "values": [140, 118, 125, 132, 120],
+      "expected": {
+        "count": 5,
+        "mean": 127,
+        "min": 118,
+        "max": 140,
+        "median": 125,
+        "stdDev": 8.1,
+        "p25": 120,
+        "p75": 132
+      }
+    },
+    {
+      "name": "four readings with linear percentile interpolation",
+      "values": [70, 80, 90, 100],
+      "expected": {
+        "count": 4,
+        "mean": 85,
+        "min": 70,
+        "max": 100,
+        "median": 85,
+        "stdDev": 11.2,
+        "p25": 77.5,
+        "p75": 92.5
+      }
+    }
+  ]
+}

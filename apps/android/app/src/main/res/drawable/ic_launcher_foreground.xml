@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Crisp white heart matching the dashboard favicon -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,79.5 C52.7,78.5 28,60.2 28,44.5 C28,35.6 35.1,28.5 43.8,28.5 C48.9,28.5 52.3,31.1 54,34.4 C55.7,31.1 59.1,28.5 64.2,28.5 C72.9,28.5 80,35.6 80,44.5 C80,60.2 55.3,78.5 54,79.5 Z" />
+    <!-- Deep Teal ECG pulse line inside the heart -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M34,52 L44.5,52 L48.5,43 L53,61.5 L57.5,39.5 L61.5,52 L74,52"
+        android:strokeWidth="4.4"
+        android:strokeColor="#0F766E"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

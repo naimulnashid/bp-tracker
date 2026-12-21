@@ -1,0 +1,323 @@
+@import 'tailwindcss';
+@import './onyx/onyx.css';
+@import './onyx/onyx-tailwind.css';
+@import './onyx/components.css';
+
+/*
+ * BP Tracker web overrides on top of Onyx dist/web/onyx.css (commit 8c839d28).
+ * - Accent: Deep Teal (#0F766E).
+ * - Only Deep Teal accent overrides, BP series colours (--systolic, --diastolic,
+ *   --pulse), and the teal activity heat ramp (Onyx convergence B10) are defined here.
+ * - Print forces light tokens so the PDF report never inherits the dark theme.
+ */
+:root,
+[data-theme='dark'] {
+  --font-sans: var(--font-geist), 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), 'Cascadia Mono', ui-monospace, monospace;
+
+  /* Deep Teal (#0F766E) brand accent. */
+  --accent: #0f766e;
+  --accent-bright: #2dd4bf;
+  --accent-fill: #0f766e;
+  --on-accent: #ffffff;
+  --accent-dim: rgb(15 118 110 / 0.22);
+  --accent-glow: rgb(15 118 110 / 0.35);
+  --focus-ring: #2dd4bf;
+
+  /* BP series. Dark: 7.7:1 or better on every surface. */
+  --systolic: #6ea8ff;
+  --diastolic: #4fc9b8;
+  --pulse: #ff7aa8;
+
+  /* Deep Teal activity heat ramp (Onyx B10). */
+  --hm-1: #0b2c2a;
+  --hm-2: #0d4a46;
+  --hm-3: #0f766e;
+  --hm-4: #14b8a6;
+  --hm-5: #5eead4;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    --accent: #0f766e;
+    --accent-bright: #0d655e;
+    --accent-fill: #0f766e;
+    --on-accent: #ffffff;
+    --accent-dim: rgb(15 118 110 / 0.12);
+    --accent-glow: rgb(15 118 110 / 0.24);
+    --focus-ring: #0f766e;
+
+    --systolic: #1565c0;
+    --diastolic: #00756a;
+    --pulse: #c2185b;
+
+    --hm-1: #ccfbf1;
+    --hm-2: #99f6e4;
+    --hm-3: #2dd4bf;
+    --hm-4: #0f766e;
+    --hm-5: #115e59;
+  }
+}
+
+[data-theme='light'] {
+  --accent: #0f766e;
+  --accent-bright: #0d655e;
+  --accent-fill: #0f766e;
+  --on-accent: #ffffff;
+  --accent-dim: rgb(15 118 110 / 0.12);
+  --accent-glow: rgb(15 118 110 / 0.24);
+  --focus-ring: #0f766e;
+
+  --systolic: #1565c0;
+  --diastolic: #00756a;
+  --pulse: #c2185b;
+
+  --hm-1: #ccfbf1;
+  --hm-2: #99f6e4;
+  --hm-3: #2dd4bf;
+  --hm-4: #0f766e;
+  --hm-5: #115e59;
+}
+
+@theme inline {
+  --color-systolic: var(--systolic);
+  --color-diastolic: var(--diastolic);
+  --color-pulse: var(--pulse);
+  --font-sans: var(--font-geist), 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), 'Cascadia Mono', ui-monospace, monospace;
+}
+
+/* Map Onyx type scale onto Tailwind utility names used across dashboard views. */
+@theme {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.3rem;
+  --text-lg--line-height: 1.3;
+  --text-2xl: 2.2rem;
+  --text-2xl--line-height: 1.2;
+}
+
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+/* Subtle hero ambient glow on landing showcase */
+.hero-glow {
+  background: radial-gradient(
+    60% 55% at 22% 18%,
+    rgb(15 118 110 / 0.16) 0%,
+    rgb(45 212 191 / 0.05) 45%,
+    transparent 75%
+  );
+}
+
+[data-theme='light'] .hero-glow {
+  background: radial-gradient(
+    60% 55% at 22% 18%,
+    rgb(15 118 110 / 0.1) 0%,
+    rgb(45 212 191 / 0.04) 45%,
+    transparent 75%
+  );
+}
+
+[data-theme='light'] .footer {
+  border-top-color: var(--border-strong);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .footer {
+    border-top-color: var(--border-strong);
+  }
+}
+
+/* 12x31 BP severity yearly heatmap */
+.bp-hm-wrap {
+  position: relative;
+  overflow-x: auto;
+  padding: 4px 2px;
+}
+
+.bp-hm-grid {
+  display: grid;
+  grid-template-columns: 2.8rem repeat(31, minmax(12px, 1fr));
+  gap: 3px;
+  align-items: center;
+  min-width: 560px;
+  padding: 2px;
+}
+
+.bp-hm-day-num {
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  color: var(--text-faint);
+  text-align: center;
+  line-height: 1;
+  padding-bottom: 4px;
+  user-select: none;
+}
+
+.bp-hm-month {
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  color: var(--text-faint);
+  text-align: right;
+  padding-right: 8px;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.bp-hm-blank {
+  aspect-ratio: 1;
+  width: 100%;
+  border-radius: var(--radius-xs);
+  background: var(--hm-none);
+  border: 1px solid var(--hm-none-ring);
+  opacity: 0.28;
+}
+
+.bp-hm-cell {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--hm-none);
+  box-shadow: inset 0 0 0 1px var(--hm-none-ring);
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease),
+    opacity var(--dur-fast) var(--ease);
+}
+
+.bp-hm-cell[data-recorded='true'] {
+  box-shadow: none;
+}
+
+.bp-hm-cell[data-today='true'] {
+  box-shadow: 0 0 0 1.5px var(--accent-bright);
+  z-index: 1;
+}
+
+.bp-hm-cell[data-selected='true'] {
+  box-shadow: 0 0 0 2px var(--text);
+  z-index: 2;
+}
+
+.bp-hm-cell[data-dimmed='true'] {
+  opacity: 0.14;
+}
+
+.bp-hm-cell[data-spotlight='true'] {
+  box-shadow: 0 0 0 1px var(--text);
+  z-index: 1;
+}
+
+.bp-hm-cell[data-future='true'] {
+  opacity: 0.28;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .bp-hm-cell:not([data-future='true']):hover {
+    transform: scale(1.18);
+    z-index: 3;
+    box-shadow: 0 0 0 1.5px var(--text);
+  }
+}
+
+.bp-hm-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease),
+    opacity var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+.bp-hm-swatch:hover {
+  transform: translateY(-1px);
+}
+
+.bp-hm-swatch[data-active='true'] {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+.bp-hm-swatch[data-dimmed='true'] {
+  opacity: 0.35;
+}
+
+.bp-hm-tip {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+  min-width: 180px;
+  max-width: 280px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--popover);
+  color: var(--text);
+  box-shadow: var(--shadow-pop);
+  font-size: var(--fs-caption);
+}
+
+/* Print: white page, light tokens, exact colours, and only the report sheet visible. */
+@media print {
+  :root {
+    color-scheme: light;
+    --canvas: #ffffff;
+    --surface: #ffffff;
+    --text: #16171a;
+    --text-dim: #52525b;
+    --border: #e3e5ea;
+  }
+  body {
+    background: #ffffff;
+    color: #16171a;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  main {
+    padding: 0 !important;
+  }
+}

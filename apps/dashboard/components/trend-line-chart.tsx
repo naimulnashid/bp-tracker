@@ -1,0 +1,251 @@
+'use client';
+
+import type { Period, PeriodAverage } from '@bp-tracker/analytics';
+import { format } from 'date-fns';
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceArea,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+
+export interface ChartSeries {
+  key: string;
+  name: string;
+  color: string;
+}
+
+export interface ChartReferenceLine {
+  y: number;
+  label: string;
+  color: string;
+}
+
+export interface ChartNormalBand {
+  y1: number;
+  y2: number;
+  color?: string;
+}
+
+/** Worded chart axis label (Onyx standard: day-first worded dates, never slash-numeric). */
+export function axisLabel(date: Date, period: Period): string {
+  if (period === 'month') return format(date, 'MMM yy');
+  return format(date, 'd MMM');
+}
+
+/** Row shape: an axis `name` plus one numeric (or null) value per series key. */
+export type ChartRow = { name: string; tooltipTitle?: string } & Record<
+  string,
+  string | number | null | undefined
+>;
+
+interface CustomTooltipProps {
+  active?: boolean;
+  label?: string;
+  payload?: Array<{
+    name?: string;
+    value?: number | string | null;
+    color?: string;
+    payload?: ChartRow;
+  }>;
+  unit: string;
+}
+
+function OnyxBpTooltip({ active, label, payload, unit }: CustomTooltipProps) {
+  if (!active || !payload || payload.length === 0) return null;
+  const heading = payload[0]?.payload?.tooltipTitle ?? label ?? '';
+  return (
+    <div className="chart-tooltip">
+      <div className="chart-tooltip-title">{heading}</div>
+      <dl className="chart-tooltip-rows">
+        {payload.map((entry) => {
+          if (entry.value === null || entry.value === undefined) return null;
+          return (
+            <div key={entry.name} className="chart-tooltip-row">
+              <dt>
+                <span className="swatch" style={{ background: entry.color }} aria-hidden />
+                {entry.name}
+              </dt>
+              <dd className="tabular">
+                {entry.value} {unit}
+              </dd>
+              <dd className="chart-tooltip-share" />
+            </div>
+          );
+        })}
+      </dl>
+    </div>
+  );
+}
+
+/** Generic Onyx-themed Recharts 3 line chart with 15px small axis text and opaque tooltip. */
+export function LineChartBase({
+  rows,
+  series,
+  unit,
+  height = 300,
+  referenceLines,
+  normalBand,
+}: {
+  rows: ChartRow[];
+  series: ChartSeries[];
+  unit: string;
+  height?: number;
+  referenceLines?: ChartReferenceLine[];
+  normalBand?: ChartNormalBand;
+}) {
+  if (rows.length <= 1) {
+    const only = rows[0];
+    return (
+      <p className="chart-empty" style={{ height }}>
+        {only
+          ? `${only.tooltipTitle ?? only.name}: ${series
+              .map((s) => `${s.name} ${only[s.key] ?? '-'} ${unit}`)
+              .join(' · ')}`
+          : 'Not enough data points to draw a chart yet.'}
+      </p>
+    );
+  }
+
+  // Ensure Y-axis domain always accommodates both data values and clinical reference lines.
+  let minVal = Infinity;
+  let maxVal = -Infinity;
+  for (const row of rows) {
+    for (const s of series) {
+      const v = row[s.key];
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        if (v < minVal) minVal = v;
+        if (v > maxVal) maxVal = v;
+      }
+    }
+  }
+  if (referenceLines) {
+    for (const ref of referenceLines) {
+      if (ref.y < minVal) minVal = ref.y;
+      if (ref.y > maxVal) maxVal = ref.y;
+    }
+  }
+  const yDomain: [number, number] | ['auto', 'auto'] =
+    Number.isFinite(minVal) && Number.isFinite(maxVal)
+      ? [Math.floor(minVal - 6), Math.ceil(maxVal + 10)]
+      : ['auto', 'auto'];
+
+  return (
+    <div className="chart" style={{ width: '100%', height }}>
+      <ResponsiveContainer>
+        <LineChart data={rows} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
+          <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
+          <XAxis
+            dataKey="name"
+            stroke="var(--border-strong)"
+            tick={{ fontSize: 15, fill: 'var(--text-faint)' }}
+            tickMargin={8}
+            minTickGap={24}
+          />
+          <YAxis
+            stroke="var(--border-strong)"
+            tick={{ fontSize: 15, fill: 'var(--text-faint)' }}
+            domain={yDomain}
+            width={48}
+          />
+          <Tooltip
+            content={<OnyxBpTooltip unit={unit} />}
+            cursor={{ stroke: 'var(--border-strong)' }}
+          />
+          {normalBand ? (
+            <ReferenceArea
+              y1={normalBand.y1}
+              y2={normalBand.y2}
+              fill={normalBand.color ?? 'var(--accent)'}
+              fillOpacity={0.07}
+              strokeOpacity={0}
+            />
+          ) : null}
+          {referenceLines?.map((ref) => (
+            <ReferenceLine
+              key={`${ref.y}-${ref.label}`}
+              y={ref.y}
+              stroke={ref.color}
+              strokeDasharray="4 4"
+              strokeOpacity={0.75}
+              label={{
+                value: ref.label,
+                position: 'insideBottomRight',
+                fill: ref.color,
+                fontSize: 12,
+                fontWeight: 600,
+              }}
+            />
+          ))}
+          {series.map((s) => (
+            <Line
+              key={s.key}
+              type="monotone"
+              dataKey={s.key}
+              name={s.name}
+              stroke={s.color}
+              strokeWidth={2.5}
+              dot={{ r: 3, strokeWidth: 0, fill: s.color }}
+              activeDot={{ r: 6, strokeWidth: 2, stroke: 'var(--surface)' }}
+              isAnimationActive={false}
+              connectNulls
+            />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export interface TrendSeries {
+  key: 'systolic' | 'diastolic' | 'pulse';
+  name: string;
+  color: string;
+}
+
+/** Line chart over period averages (the overall, non-comparison view). */
+export function TrendLineChart({
+  data,
+  period,
+  series,
+  unit,
+  height = 300,
+  referenceLines,
+  normalBand,
+}: {
+  data: PeriodAverage[];
+  period: Period;
+  series: TrendSeries[];
+  unit: string;
+  height?: number;
+  referenceLines?: ChartReferenceLine[];
+  normalBand?: ChartNormalBand;
+}) {
+  const rows: ChartRow[] = data.map((d) => ({
+    name: axisLabel(d.date, period),
+    tooltipTitle:
+      period === 'month'
+        ? format(d.date, 'MMMM yyyy')
+        : period === 'week'
+          ? `Week of ${format(d.date, 'd MMM yyyy')}`
+          : format(d.date, 'EEE, d MMM yyyy'),
+    systolic: d.systolic,
+    diastolic: d.diastolic,
+    pulse: d.pulse,
+  }));
+  return (
+    <LineChartBase
+      rows={rows}
+      series={series}
+      unit={unit}
+      height={height}
+      referenceLines={referenceLines}
+      normalBand={normalBand}
+    />
+  );
+}

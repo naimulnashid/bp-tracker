@@ -1,0 +1,18 @@
+# Normalise line endings: store text as LF, check out as LF everywhere.
+* text=auto eol=lf
+gradlew text eol=lf
+*.sh text eol=lf
+
+# Treat binary assets as binary (never normalise / diff).
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.hbc binary
+*.keystore binary
+*.jks binary

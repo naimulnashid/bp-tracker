@@ -1,0 +1,13 @@
+node_modules
+dist
+build
+.next
+out
+.expo
+package-lock.json
+next-env.d.ts
+packages/onyx
+docs/archive
+apps/android
+apps/dashboard/app/onyx
+apps/dashboard/components/onyx

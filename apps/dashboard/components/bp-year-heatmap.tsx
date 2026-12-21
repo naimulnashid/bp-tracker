@@ -1,0 +1,458 @@
+'use client';
+
+import {
+  BP_CATEGORIES,
+  BP_CATEGORY_IDS,
+  groupByDay,
+  mostCriticalReading,
+  type BpCategoryId,
+  type CriticalReading,
+} from '@bp-tracker/analytics';
+import {
+  ARM_USED_LABELS,
+  MEDICINE_DOSE_LABELS,
+  SYMPTOM_LABELS,
+  medicineWasTaken,
+  type Measurement,
+} from '@bp-tracker/schema';
+import { format, getDaysInMonth, parseISO } from 'date-fns';
+import { ChevronDown, X } from 'lucide-react';
+import { Fragment, useMemo, useState } from 'react';
+import { BpBadge, BpCategoryDisclaimer } from '@/components/bp-category';
+import { PulseBadge } from '@/components/pulse-category';
+import { formatBP, formatTime, formatWordedDate } from '@/lib/format';
+import { usePrefersDark } from '@/lib/use-prefers-dark';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+interface GridCell {
+  month: number;
+  day: number;
+  valid: boolean;
+  date: string | null;
+  isFuture: boolean;
+  readings: Measurement[];
+  critical: CriticalReading | null;
+}
+
+interface HoveredCell {
+  cell: GridCell;
+  x: number;
+  y: number;
+}
+
+function pad2(n: number): string {
+  return n < 10 ? `0${n}` : `${n}`;
+}
+
+function symptomText(m: Measurement): string {
+  const real = m.symptoms.filter((s) => s !== 'none');
+  return real.length === 0 ? '' : real.map((s) => SYMPTOM_LABELS[s]).join(', ');
+}
+
+export function BpYearHeatmap({
+  measurements,
+  initialDate = null,
+  year: controlledYear,
+}: {
+  measurements: Measurement[];
+  initialDate?: string | null;
+  year?: number;
+}) {
+  const dark = usePrefersDark();
+  const todayIso = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
+  const currentYear = Number(todayIso.slice(0, 4));
+
+  const byDay = useMemo(() => groupByDay(measurements), [measurements]);
+
+  const years = useMemo(() => {
+    const set = new Set<number>([currentYear]);
+    for (const key of byDay.keys()) {
+      const y = Number(key.slice(0, 4));
+      if (Number.isFinite(y)) set.add(y);
+    }
+    return [...set].sort((a, b) => b - a);
+  }, [byDay, currentYear]);
+
+  const initialYear =
+    initialDate && /^\d{4}-\d{2}-\d{2}$/.test(initialDate)
+      ? Number(initialDate.slice(0, 4))
+      : (years[0] ?? currentYear);
+
+  const [uncontrolledYear, setUncontrolledYear] = useState<number>(initialYear);
+  const year = controlledYear ?? uncontrolledYear;
+  const [selectedDate, setSelectedDate] = useState<string | null>(initialDate);
+  const [hovered, setHovered] = useState<HoveredCell | null>(null);
+  const [pinnedCategory, setPinnedCategory] = useState<BpCategoryId | null>(null);
+  const [hoveredCategory, setHoveredCategory] = useState<BpCategoryId | null>(null);
+
+  const activeSpotlight = pinnedCategory ?? hoveredCategory;
+
+  const { rows, trackedDaysInYear, elevatedDaysInYear, countsByCat } = useMemo(() => {
+    let tracked = 0;
+    let elevated = 0;
+    const catCounts = Object.fromEntries(BP_CATEGORY_IDS.map((id) => [id, 0])) as Record<
+      BpCategoryId,
+      number
+    >;
+
+    const builtRows = MONTHS.map((label, monthIdx) => {
+      const daysInMonth = getDaysInMonth(new Date(year, monthIdx, 1));
+      const cells: GridCell[] = [];
+      for (let d = 1; d <= 31; d++) {
+        if (d > daysInMonth) {
+          cells.push({
+            month: monthIdx,
+            day: d,
+            valid: false,
+            date: null,
+            isFuture: false,
+            readings: [],
+            critical: null,
+          });
+          continue;
+        }
+        const iso = `${year}-${pad2(monthIdx + 1)}-${pad2(d)}`;
+        const isFuture = iso > todayIso;
+        const readings = byDay.get(iso) ?? [];
+        const critical = readings.length > 0 ? mostCriticalReading(readings) : null;
+        if (critical) {
+          tracked += 1;
+          catCounts[critical.category.id] += 1;
+          if (
+            critical.category.id === 'grade1' ||
+            critical.category.id === 'grade2' ||
+            critical.category.id === 'grade3'
+          ) {
+            elevated += 1;
+          }
+        }
+        cells.push({
+          month: monthIdx,
+          day: d,
+          valid: true,
+          date: iso,
+          isFuture,
+          readings,
+          critical,
+        });
+      }
+      return { month: monthIdx, label, cells };
+    });
+
+    return {
+      rows: builtRows,
+      trackedDaysInYear: tracked,
+      elevatedDaysInYear: elevated,
+      countsByCat: catCounts,
+    };
+  }, [byDay, todayIso, year]);
+
+  const selectedReadings = selectedDate ? (byDay.get(selectedDate) ?? []) : [];
+
+  const summaryText = `${trackedDaysInYear} day${trackedDaysInYear === 1 ? '' : 's'} tracked in ${year}${
+    elevatedDaysInYear > 0 ? ` · ${elevatedDaysInYear} hypertensive` : ''
+  }`;
+
+  return (
+    <section className="card mt-4" aria-labelledby="bp-year-heatmap-title">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 id="bp-year-heatmap-title" className="onyx-h2 text-text">
+            Blood pressure severity
+          </h2>
+          {controlledYear === undefined && years.length > 1 ? (
+            <div className="relative inline-flex items-center">
+              <select
+                aria-label="Select heatmap year"
+                value={year}
+                onChange={(e) => {
+                  setUncontrolledYear(Number(e.target.value));
+                  setSelectedDate(null);
+                }}
+                className="appearance-none rounded-pill border border-border-strong bg-surface-inset py-1.5 pl-3.5 pr-8 text-sm font-semibold text-text tabular-nums hover:border-accent"
+              >
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                size={15}
+                aria-hidden
+                className="pointer-events-none absolute right-2.5 text-text-dim"
+              />
+            </div>
+          ) : null}
+        </div>
+
+        <span className="text-sm text-text-dim tabular-nums">
+          {hovered?.cell.date ? (
+            <>
+              <strong className="font-semibold text-text">
+                {formatWordedDate(`${hovered.cell.date}T12:00:00`)}
+              </strong>
+              {' · '}
+              {hovered.cell.critical ? (
+                <span className="font-semibold text-accent-bright">
+                  {formatBP(
+                    hovered.cell.critical.reading.systolic,
+                    hovered.cell.critical.reading.diastolic,
+                  )}{' '}
+                  mmHg ({hovered.cell.critical.category.shortLabel})
+                </span>
+              ) : (
+                'No readings'
+              )}
+            </>
+          ) : activeSpotlight ? (
+            <>
+              <strong className="font-semibold text-text">
+                {BP_CATEGORIES[activeSpotlight].label}
+              </strong>
+              {pinnedCategory ? ' · click swatch to clear' : ' · click swatch to pin'}
+            </>
+          ) : (
+            summaryText
+          )}
+        </span>
+      </div>
+
+      <div className="bp-hm-wrap" onMouseLeave={() => setHovered(null)}>
+        <div
+          className="bp-hm-grid"
+          role="grid"
+          aria-label={`Daily blood pressure severity ${year}`}
+        >
+          <div aria-hidden />
+          {Array.from({ length: 31 }, (_, i) => (
+            <div key={i + 1} className="bp-hm-day-num tabular" aria-hidden>
+              {i + 1}
+            </div>
+          ))}
+
+          {rows.map((row) => (
+            <Fragment key={row.month}>
+              <div className="bp-hm-month">{row.label}</div>
+              {row.cells.map((cell) => {
+                if (!cell.valid || !cell.date) {
+                  return (
+                    <div key={`${row.month}-${cell.day}`} className="bp-hm-blank" aria-hidden />
+                  );
+                }
+
+                const cat = cell.critical?.category ?? null;
+                const recorded = cat !== null;
+                const isToday = cell.date === todayIso;
+                const isSelected = cell.date === selectedDate;
+                const matchesSpotlight = activeSpotlight !== null && cat?.id === activeSpotlight;
+                const isDimmed = activeSpotlight !== null && !cell.isFuture && !matchesSpotlight;
+                const bg = cat ? (dark ? cat.colors.dark.fill : cat.colors.light.fill) : undefined;
+
+                const ariaLabel = cell.critical
+                  ? `${formatWordedDate(`${cell.date}T12:00:00`)}: ${formatBP(
+                      cell.critical.reading.systolic,
+                      cell.critical.reading.diastolic,
+                    )} mmHg, ${cat!.label} (${cell.readings.length} reading${
+                      cell.readings.length > 1 ? 's' : ''
+                    })`
+                  : `${formatWordedDate(`${cell.date}T12:00:00`)}: no readings`;
+
+                return (
+                  <button
+                    key={cell.date}
+                    type="button"
+                    className="bp-hm-cell"
+                    data-recorded={recorded}
+                    data-future={cell.isFuture}
+                    data-today={isToday}
+                    data-selected={isSelected}
+                    data-dimmed={isDimmed}
+                    data-spotlight={matchesSpotlight && !cell.isFuture}
+                    style={bg ? { background: bg } : undefined}
+                    disabled={cell.isFuture}
+                    aria-label={ariaLabel}
+                    aria-pressed={isSelected}
+                    onMouseEnter={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      setHovered({
+                        cell,
+                        x: rect.left + rect.width / 2,
+                        y: rect.top,
+                      });
+                    }}
+                    onFocus={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      setHovered({
+                        cell,
+                        x: rect.left + rect.width / 2,
+                        y: rect.top,
+                      });
+                    }}
+                    onBlur={() => setHovered(null)}
+                    onClick={() => {
+                      if (!cell.isFuture && cell.date) {
+                        setSelectedDate((prev) => (prev === cell.date ? null : cell.date));
+                      }
+                    }}
+                  />
+                );
+              })}
+            </Fragment>
+          ))}
+        </div>
+      </div>
+
+      {/* Interactive spotlight legend */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          aria-label="Filter days by BP category"
+        >
+          {BP_CATEGORY_IDS.map((id) => {
+            const cat = BP_CATEGORIES[id];
+            const c = dark ? cat.colors.dark : cat.colors.light;
+            const count = countsByCat[id];
+            return (
+              <button
+                key={id}
+                type="button"
+                className="bp-hm-swatch tabular-nums"
+                style={{ background: c.fill, color: c.on }}
+                aria-label={`Spotlight ${cat.label} (${count} days)`}
+                aria-pressed={pinnedCategory === id}
+                data-active={pinnedCategory === id}
+                data-dimmed={activeSpotlight !== null && activeSpotlight !== id}
+                onMouseEnter={() => setHoveredCategory(id)}
+                onMouseLeave={() => setHoveredCategory(null)}
+                onFocus={() => setHoveredCategory(id)}
+                onBlur={() => setHoveredCategory(null)}
+                onClick={() => setPinnedCategory((prev) => (prev === id ? null : id))}
+              >
+                <span>{cat.shortLabel}</span>
+                <span>· {count}</span>
+              </button>
+            );
+          })}
+        </div>
+        <span className="text-xs text-text-faint">
+          Each day shows its most critical reading · Click a day to inspect
+        </span>
+      </div>
+
+      <BpCategoryDisclaimer />
+
+      {/* Inline selected-day detail panel (replaces the standalone Calendar page) */}
+      {selectedDate ? (
+        <div className="mt-5 border-t border-border pt-4">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-text">
+              {format(parseISO(`${selectedDate}T12:00:00`), 'EEEE, d MMMM yyyy')} (
+              {selectedReadings.length === 0
+                ? 'no readings'
+                : `${selectedReadings.length} reading${selectedReadings.length > 1 ? 's' : ''}`}
+              )
+            </h3>
+            <button
+              type="button"
+              onClick={() => setSelectedDate(null)}
+              className="btn px-2.5 py-1 text-xs"
+              style={{ minHeight: '1.85rem' }}
+            >
+              <X size={14} aria-hidden /> Close
+            </button>
+          </div>
+
+          {selectedReadings.length === 0 ? (
+            <p className="text-sm text-text-dim">No readings were recorded on this day.</p>
+          ) : (
+            <ul className="grid gap-2.5">
+              {selectedReadings.map((m) => (
+                <li
+                  key={m.id}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control border border-border bg-surface-inset p-3"
+                >
+                  <span className="w-16 text-sm font-semibold text-text-dim tabular-nums">
+                    {formatTime(m.datetime)}
+                  </span>
+                  <span className="text-lg font-bold tabular-nums">
+                    {formatBP(m.systolic, m.diastolic)}
+                    <span className="ml-1 text-xs font-medium text-text-dim">mmHg</span>
+                  </span>
+                  <BpBadge systolic={m.systolic} diastolic={m.diastolic} size="sm" />
+                  <span className="text-sm tabular-nums" style={{ color: 'var(--pulse)' }}>
+                    Pulse {m.pulse} bpm
+                  </span>
+                  {m.pulse < 60 || m.pulse > 100 ? <PulseBadge pulse={m.pulse} size="sm" /> : null}
+                  <span className="text-sm text-text-dim">
+                    {ARM_USED_LABELS[m.armUsed]} ·{' '}
+                    {medicineWasTaken(m.medicineDose)
+                      ? `${MEDICINE_DOSE_LABELS[m.medicineDose]} dose${
+                          m.medicineName.trim() ? ` (${m.medicineName.trim()})` : ''
+                        }`
+                      : 'No medicine'}
+                  </span>
+                  {symptomText(m) ? (
+                    <span className="rounded-pill border border-border-strong px-2 py-0.5 text-xs font-medium text-text">
+                      {symptomText(m)}
+                    </span>
+                  ) : null}
+                  {m.notes ? (
+                    <span className="w-full text-sm italic text-text-dim">
+                      &ldquo;{m.notes}&rdquo;
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
+
+      {/* Floating tooltip */}
+      {hovered?.cell.date ? (
+        <div
+          className="bp-hm-tip"
+          role="tooltip"
+          style={{
+            left: `${Math.min(
+              Math.max(hovered.x, 140),
+              typeof window !== 'undefined' ? window.innerWidth - 150 : hovered.x,
+            )}px`,
+            top: `${Math.max(hovered.y - 10, 16)}px`,
+            transform: 'translate(-50%, -100%)',
+          }}
+        >
+          <div className="font-semibold text-text">
+            {formatWordedDate(`${hovered.cell.date}T12:00:00`)}
+          </div>
+          {hovered.cell.isFuture ? (
+            <div className="mt-0.5 text-text-dim">Upcoming date</div>
+          ) : !hovered.cell.critical ? (
+            <div className="mt-0.5 text-text-dim">No readings recorded</div>
+          ) : (
+            <div className="mt-1 space-y-0.5">
+              <div className="font-semibold tabular-nums">
+                {formatBP(
+                  hovered.cell.critical.reading.systolic,
+                  hovered.cell.critical.reading.diastolic,
+                )}{' '}
+                mmHg · {hovered.cell.critical.category.shortLabel}
+              </div>
+              <div className="text-text-dim tabular-nums">
+                {hovered.cell.readings.length} reading{hovered.cell.readings.length > 1 ? 's' : ''}{' '}
+                · Pulse {hovered.cell.critical.reading.pulse} bpm
+              </div>
+              {symptomText(hovered.cell.critical.reading) ? (
+                <div className="text-text-dim">
+                  Symptoms: {symptomText(hovered.cell.critical.reading)}
+                </div>
+              ) : null}
+            </div>
+          )}
+        </div>
+      ) : null}
+    </section>
+  );
+}
