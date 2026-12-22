@@ -2,13 +2,18 @@
 
 import {
   Activity,
+  ArrowDown,
+  ArrowUp,
+  Check,
   ChevronDown,
   Download,
   FileText,
   HeartPulse,
   LayoutDashboard,
   LogOut,
+  Pin,
   RefreshCw,
+  RotateCcw,
   Table,
   User,
 } from 'lucide-react';
@@ -37,6 +42,10 @@ export function TopNav() {
     selectedPatientId,
     selectedPatientSlug,
     selectPatient,
+    hasCustomOrder,
+    movePatient,
+    pinPatientToTop,
+    resetPatientOrder,
     measurements,
     exportJson,
     exportCsv,
@@ -44,17 +53,28 @@ export function TopNav() {
   } = useData();
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [patientMenuOpen, setPatientMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const patientMenuRef = useRef<HTMLDivElement>(null);
+
+  const selectedPatient = patients.find((p) => p.id === selectedPatientId) ?? patients[0] ?? null;
 
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !patientMenuOpen) return;
     function handleClickOutside(e: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (menuOpen && menuRef.current && !menuRef.current.contains(target)) {
         setMenuOpen(false);
+      }
+      if (patientMenuOpen && patientMenuRef.current && !patientMenuRef.current.contains(target)) {
+        setPatientMenuOpen(false);
       }
     }
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        setPatientMenuOpen(false);
+      }
     }
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleKeyDown);
@@ -62,7 +82,7 @@ export function TopNav() {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [menuOpen]);
+  }, [menuOpen, patientMenuOpen]);
 
   const handleSignOut = async () => {
     setMenuOpen(false);
@@ -116,27 +136,140 @@ export function TopNav() {
         {/* Right: Patient Switcher + Theme Toggle + Account Menu */}
         <div className="flex items-center gap-2">
           {patients.length > 0 ? (
-            <div className="relative flex items-center">
-              <label htmlFor="patient-switcher" className="sr-only">
-                Active patient
-              </label>
-              <select
+            <div className="relative" ref={patientMenuRef}>
+              <button
+                type="button"
                 id="patient-switcher"
-                value={selectedPatientId ?? ''}
-                onChange={(e) => selectPatient(e.target.value)}
-                className="appearance-none rounded-control border border-border-strong bg-surface-inset py-1.5 pl-3 pr-8 text-sm font-semibold text-text transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-focus-ring"
+                onClick={() => {
+                  setPatientMenuOpen((o) => !o);
+                  setMenuOpen(false);
+                }}
+                aria-label="Active patient"
+                aria-haspopup="dialog"
+                aria-expanded={patientMenuOpen}
+                className="inline-flex items-center gap-2 rounded-control border border-border-strong bg-surface-inset py-1.5 pl-3 pr-2.5 text-sm font-semibold text-text transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-focus-ring"
               >
-                {patients.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                size={14}
-                aria-hidden
-                className="pointer-events-none absolute right-2.5 text-text-dim"
-              />
+                <span className="max-w-44 truncate">{selectedPatient?.name ?? 'Patient'}</span>
+                <ChevronDown
+                  size={14}
+                  aria-hidden
+                  className={`shrink-0 text-text-dim transition-transform duration-(--dur) ease-(--ease) ${
+                    patientMenuOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {patientMenuOpen ? (
+                <div
+                  role="dialog"
+                  aria-label="Patients"
+                  className="absolute right-0 mt-2 flex min-w-72 flex-col rounded-control border border-border-strong bg-popover p-1.5 shadow-(--shadow-pop)"
+                >
+                  <div className="flex items-center justify-between gap-2 border-b border-border px-2.5 py-2">
+                    <div>
+                      <div className="text-xs font-semibold text-text">Patients</div>
+                      {patients.length > 1 ? (
+                        <div className="mt-0.5 text-[11px] text-text-dim">
+                          First patient opens by default
+                        </div>
+                      ) : null}
+                    </div>
+                    {hasCustomOrder ? (
+                      <button
+                        type="button"
+                        onClick={resetPatientOrder}
+                        className="inline-flex items-center gap-1 rounded-sm px-2 py-1 text-[11px] font-medium text-text-dim transition-colors hover:bg-surface-hover hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring"
+                        title="Reset patient order to A–Z"
+                      >
+                        <RotateCcw size={12} aria-hidden />
+                        Reset A–Z
+                      </button>
+                    ) : null}
+                  </div>
+
+                  <ul className="max-h-72 overflow-y-auto py-1" role="list">
+                    {patients.map((p, index) => {
+                      const isSelected = p.id === selectedPatientId;
+                      const isFirst = index === 0;
+                      const isLast = index === patients.length - 1;
+                      return (
+                        <li
+                          key={p.id}
+                          className={`flex items-center gap-1 rounded-sm pr-1 transition-colors ${
+                            isSelected ? 'bg-accent-dim/60' : 'hover:bg-surface-hover'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              selectPatient(p.id);
+                              setPatientMenuOpen(false);
+                            }}
+                            aria-current={isSelected ? 'true' : undefined}
+                            className="flex min-w-0 flex-1 items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-sm focus-visible:outline-2 focus-visible:outline-focus-ring"
+                          >
+                            <span className="flex h-4 w-4 shrink-0 items-center justify-center text-accent-bright">
+                              {isSelected ? <Check size={14} aria-hidden /> : null}
+                            </span>
+                            <span
+                              className={`min-w-0 flex-1 truncate ${
+                                isSelected ? 'font-semibold text-text' : 'text-text'
+                              }`}
+                              title={p.name}
+                            >
+                              {p.name}
+                            </span>
+                            {patients.length > 1 && isFirst ? (
+                              <span className="shrink-0 rounded-pill border border-border-strong bg-surface-inset px-1.5 py-0.5 text-[10px] font-medium text-text-dim">
+                                Default
+                              </span>
+                            ) : null}
+                          </button>
+
+                          {patients.length > 1 ? (
+                            <div className="flex shrink-0 items-center gap-0.5">
+                              <button
+                                type="button"
+                                disabled={isFirst}
+                                onClick={() => pinPatientToTop(p.id)}
+                                aria-label={`Pin ${p.name} first`}
+                                title={isFirst ? 'Opens first by default' : `Pin ${p.name} first`}
+                                className={`flex h-7 w-7 items-center justify-center rounded-sm transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring ${
+                                  isFirst
+                                    ? 'cursor-default text-accent-bright opacity-80'
+                                    : 'text-text-dim hover:bg-surface-inset hover:text-text'
+                                }`}
+                              >
+                                <Pin size={13} aria-hidden />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isFirst}
+                                onClick={() => movePatient(p.id, 'up')}
+                                aria-label={`Move ${p.name} up`}
+                                title={`Move ${p.name} up`}
+                                className="flex h-7 w-7 items-center justify-center rounded-sm text-text-dim transition-colors hover:bg-surface-inset hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-30"
+                              >
+                                <ArrowUp size={13} aria-hidden />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isLast}
+                                onClick={() => movePatient(p.id, 'down')}
+                                aria-label={`Move ${p.name} down`}
+                                title={`Move ${p.name} down`}
+                                className="flex h-7 w-7 items-center justify-center rounded-sm text-text-dim transition-colors hover:bg-surface-inset hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring disabled:cursor-not-allowed disabled:opacity-30"
+                              >
+                                <ArrowDown size={13} aria-hidden />
+                              </button>
+                            </div>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : null}
             </div>
           ) : null}
 
@@ -145,7 +278,10 @@ export function TopNav() {
           <div className="relative" ref={menuRef}>
             <button
               type="button"
-              onClick={() => setMenuOpen((o) => !o)}
+              onClick={() => {
+                setMenuOpen((o) => !o);
+                setPatientMenuOpen(false);
+              }}
               aria-label="Account menu"
               aria-haspopup="menu"
               aria-expanded={menuOpen}

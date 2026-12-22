@@ -20,6 +20,7 @@ interface AuthValue {
   session: Session | null;
   loading: boolean;
   accessToken: string | null;
+  userId: string | null;
   email: string | null;
   signInWithGoogle: (nextPath?: string) => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<EmailAuthResult>;
@@ -68,6 +69,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       session,
       loading,
       accessToken: session?.access_token ?? null,
+      userId: session?.user.id ?? null,
       email: session?.user.email ?? null,
       signInWithGoogle: async (nextPath?: string) => {
         if (!client) return;

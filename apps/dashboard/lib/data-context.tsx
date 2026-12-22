@@ -13,6 +13,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useAuth } from './auth-context';
 import { type CaregiverData, type Patient } from './caregiver';
 import {
+  applyPatientOrder,
+  clearPatientOrder,
+  hasCustomPatientOrder,
+  loadPatientOrder,
+  movePatientInOrder,
+  pinPatientFirst,
+  savePatientOrder,
+} from './patient-order';
+import {
   buildPatientSlugs,
   parseDashboardPathname,
   patientPath,
@@ -40,6 +49,14 @@ interface DataContextValue {
   /** True when the URL names a patient that is not in this caregiver's granted patients. */
   patientNotFound: boolean;
   selectPatient: (id: string) => void;
+  /** True when the caregiver has customized the patient list away from alphabetical order. */
+  hasCustomOrder: boolean;
+  /** Move a patient one slot up or down in the caregiver's priority list. */
+  movePatient: (id: string, direction: 'up' | 'down') => void;
+  /** Pin a patient to the #1 slot so opening `/dashboard` lands on them first. */
+  pinPatientToTop: (id: string) => void;
+  /** Reset the patient list back to alphabetical order. */
+  resetPatientOrder: () => void;
   /** Pending invitations addressed to this caregiver. */
   invites: CaregiverInvite[];
   /** Accept a pending invite, then refresh data + invites. */
@@ -94,7 +111,7 @@ function toCsv(measurements: Measurement[]): string {
 }
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
-  const { accessToken, configured } = useAuth();
+  const { accessToken, userId, configured } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const parsedRoute = useMemo(() => parseDashboardPathname(pathname), [pathname]);
@@ -102,8 +119,52 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<CaregiverData>({ patients: [], byPatient: {} });
   const [invites, setInvites] = useState<CaregiverInvite[]>([]);
   const [fallbackPatientId, setFallbackPatientId] = useState<string | null>(null);
+  const [orderState, setOrderState] = useState<{ userId: string | null; ids: string[] }>(() => ({
+    userId,
+    ids: loadPatientOrder(userId),
+  }));
   const [status, setStatus] = useState<DataStatus>('idle');
   const [error, setError] = useState<string | null>(null);
+
+  const savedOrder = useMemo(
+    () => (orderState.userId === userId ? orderState.ids : loadPatientOrder(userId)),
+    [orderState, userId],
+  );
+
+  const orderedPatients = useMemo(
+    () => applyPatientOrder(data.patients, savedOrder),
+    [data.patients, savedOrder],
+  );
+
+  const hasCustomOrder = useMemo(
+    () => hasCustomPatientOrder(data.patients, savedOrder),
+    [data.patients, savedOrder],
+  );
+
+  const movePatient = useCallback(
+    (id: string, direction: 'up' | 'down') => {
+      const currentIds = orderedPatients.map((p) => p.id);
+      const nextIds = movePatientInOrder(currentIds, id, direction);
+      savePatientOrder(userId, nextIds);
+      setOrderState({ userId, ids: nextIds });
+    },
+    [orderedPatients, userId],
+  );
+
+  const pinPatientToTop = useCallback(
+    (id: string) => {
+      const currentIds = orderedPatients.map((p) => p.id);
+      const nextIds = pinPatientFirst(currentIds, id);
+      savePatientOrder(userId, nextIds);
+      setOrderState({ userId, ids: nextIds });
+    },
+    [orderedPatients, userId],
+  );
+
+  const resetPatientOrder = useCallback(() => {
+    clearPatientOrder(userId);
+    setOrderState({ userId, ids: [] });
+  }, [userId]);
 
   const refreshInvites = useCallback(async () => {
     if (!accessToken) return;
@@ -142,7 +203,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       const json = (await res.json()) as CaregiverData;
       setData(json);
       setFallbackPatientId((prev) =>
-        prev && json.patients.some((p) => p.id === prev) ? prev : (json.patients[0]?.id ?? null),
+        prev && json.patients.some((p) => p.id === prev) ? prev : null,
       );
       await refreshInvites();
       setStatus('ready');
@@ -180,17 +241,24 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refresh]);
 
-  const patientSlugs = useMemo(() => buildPatientSlugs(data.patients), [data.patients]);
+  const patientSlugs = useMemo(() => buildPatientSlugs(orderedPatients), [orderedPatients]);
 
   // URL segment (readable slug or legacy UUID) always wins on `/dashboard/[patient]/*`.
   const routeSegment = parsedRoute.patientSegment;
   const resolvedRoutePatient = useMemo(
-    () => resolvePatientBySegment(data.patients, routeSegment, patientSlugs),
-    [data.patients, routeSegment, patientSlugs],
+    () => resolvePatientBySegment(orderedPatients, routeSegment, patientSlugs),
+    [orderedPatients, routeSegment, patientSlugs],
   );
   const patientNotFound = status === 'ready' && routeSegment !== null && !resolvedRoutePatient;
 
-  const selectedPatientId = routeSegment ? (resolvedRoutePatient?.id ?? null) : fallbackPatientId;
+  const resolvedFallbackPatientId =
+    fallbackPatientId && orderedPatients.some((p) => p.id === fallbackPatientId)
+      ? fallbackPatientId
+      : (orderedPatients[0]?.id ?? null);
+
+  const selectedPatientId = routeSegment
+    ? (resolvedRoutePatient?.id ?? null)
+    : resolvedFallbackPatientId;
   const selectedPatientSlug = selectedPatientId ? (patientSlugs[selectedPatientId] ?? null) : null;
 
   const selectPatient = useCallback(
@@ -236,12 +304,16 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       isLoaded: status === 'ready',
       status,
       error,
-      patients: data.patients,
+      patients: orderedPatients,
       selectedPatientId,
       selectedPatientSlug,
       patientSlugs,
       patientNotFound,
       selectPatient,
+      hasCustomOrder,
+      movePatient,
+      pinPatientToTop,
+      resetPatientOrder,
       invites,
       acceptInvite,
       refresh: () => void refresh(),
@@ -252,12 +324,16 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       measurements,
       status,
       error,
-      data.patients,
+      orderedPatients,
       selectedPatientId,
       selectedPatientSlug,
       patientSlugs,
       patientNotFound,
       selectPatient,
+      hasCustomOrder,
+      movePatient,
+      pinPatientToTop,
+      resetPatientOrder,
       invites,
       acceptInvite,
       refresh,
