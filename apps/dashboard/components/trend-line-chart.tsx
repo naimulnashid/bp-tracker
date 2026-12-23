@@ -1,6 +1,6 @@
 'use client';
 
-import type { Period, PeriodAverage } from '@bp-tracker/analytics';
+import { classifyPulsePressure, type Period, type PeriodAverage } from '@bp-tracker/analytics';
 import { format } from 'date-fns';
 import {
   CartesianGrid,
@@ -44,21 +44,43 @@ export type ChartRow = { name: string; tooltipTitle?: string } & Record<
   string | number | null | undefined
 >;
 
+export interface TooltipEntry {
+  dataKey?: string | number;
+  name?: string;
+  value?: number | string | null;
+  color?: string;
+  payload?: ChartRow;
+}
+
 interface CustomTooltipProps {
   active?: boolean;
   label?: string;
-  payload?: Array<{
-    name?: string;
-    value?: number | string | null;
-    color?: string;
-    payload?: ChartRow;
-  }>;
+  payload?: TooltipEntry[];
   unit: string;
+}
+
+/**
+ * Derive pulse pressure (systolic - diastolic) when a tooltip displays both BP
+ * series, returning an exception tag only when outside the normal 25-60 mmHg range.
+ */
+export function tooltipPulsePressure(
+  payload?: readonly TooltipEntry[],
+): { value: number; tag: 'Wide' | 'Narrow' | '' } | null {
+  if (!payload) return null;
+  const sys = payload.find((entry) => entry.dataKey === 'systolic')?.value;
+  const dia = payload.find((entry) => entry.dataKey === 'diastolic')?.value;
+  if (typeof sys !== 'number' || typeof dia !== 'number') return null;
+  if (!Number.isFinite(sys) || !Number.isFinite(dia)) return null;
+  const value = Math.round(sys - dia);
+  const band = classifyPulsePressure(value);
+  const tag = band === 'wide' ? 'Wide' : band === 'narrow' ? 'Narrow' : '';
+  return { value, tag };
 }
 
 function OnyxBpTooltip({ active, label, payload, unit }: CustomTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
   const heading = payload[0]?.payload?.tooltipTitle ?? label ?? '';
+  const pulsePressure = tooltipPulsePressure(payload);
   return (
     <div className="chart-tooltip">
       <div className="chart-tooltip-title">{heading}</div>
@@ -78,6 +100,25 @@ function OnyxBpTooltip({ active, label, payload, unit }: CustomTooltipProps) {
             </div>
           );
         })}
+        {pulsePressure !== null ? (
+          <div className="chart-tooltip-row">
+            <dt>
+              <span
+                className="swatch"
+                style={{
+                  background: 'transparent',
+                  boxShadow: 'inset 0 0 0 1.5px var(--text-faint)',
+                }}
+                aria-hidden
+              />
+              Pulse pressure
+            </dt>
+            <dd className="tabular">
+              {pulsePressure.value} {unit}
+            </dd>
+            <dd className="chart-tooltip-share">{pulsePressure.tag}</dd>
+          </div>
+        ) : null}
       </dl>
     </div>
   );
@@ -101,12 +142,27 @@ export function LineChartBase({
 }) {
   if (rows.length <= 1) {
     const only = rows[0];
+    const hasBpPair =
+      series.some((s) => s.key === 'systolic') && series.some((s) => s.key === 'diastolic');
+    const singlePp =
+      only &&
+      hasBpPair &&
+      typeof only.systolic === 'number' &&
+      typeof only.diastolic === 'number' &&
+      Number.isFinite(only.systolic) &&
+      Number.isFinite(only.diastolic)
+        ? Math.round(only.systolic - only.diastolic)
+        : null;
+    const summaryParts = only
+      ? [
+          ...series.map((s) => `${s.name} ${only[s.key] ?? '-'} ${unit}`),
+          ...(singlePp !== null ? [`Pulse pressure ${singlePp} ${unit}`] : []),
+        ]
+      : [];
     return (
       <p className="chart-empty" style={{ height }}>
         {only
-          ? `${only.tooltipTitle ?? only.name}: ${series
-              .map((s) => `${s.name} ${only[s.key] ?? '-'} ${unit}`)
-              .join(' · ')}`
+          ? `${only.tooltipTitle ?? only.name}: ${summaryParts.join(' · ')}`
           : 'Not enough data points to draw a chart yet.'}
       </p>
     );
