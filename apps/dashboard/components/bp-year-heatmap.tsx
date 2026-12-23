@@ -3,6 +3,7 @@
 import {
   BP_CATEGORIES,
   BP_CATEGORY_IDS,
+  classifyPulsePressure,
   groupByDay,
   mostCriticalReading,
   type BpCategoryId,
@@ -368,43 +369,60 @@ export function BpYearHeatmap({
             <p className="text-sm text-text-dim">No readings were recorded on this day.</p>
           ) : (
             <ul className="grid gap-2.5">
-              {selectedReadings.map((m) => (
-                <li
-                  key={m.id}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control border border-border bg-surface-inset p-3"
-                >
-                  <span className="w-16 text-sm font-semibold text-text-dim tabular-nums">
-                    {formatTime(m.datetime)}
-                  </span>
-                  <span className="text-lg font-bold tabular-nums">
-                    {formatBP(m.systolic, m.diastolic)}
-                    <span className="ml-1 text-xs font-medium text-text-dim">mmHg</span>
-                  </span>
-                  <BpBadge systolic={m.systolic} diastolic={m.diastolic} size="sm" />
-                  <span className="text-sm tabular-nums" style={{ color: 'var(--pulse)' }}>
-                    Pulse {m.pulse} bpm
-                  </span>
-                  {m.pulse < 60 || m.pulse > 100 ? <PulseBadge pulse={m.pulse} size="sm" /> : null}
-                  <span className="text-sm text-text-dim">
-                    {ARM_USED_LABELS[m.armUsed]} ·{' '}
-                    {medicineWasTaken(m.medicineDose)
-                      ? `${MEDICINE_DOSE_LABELS[m.medicineDose]} dose${
-                          m.medicineName.trim() ? ` (${m.medicineName.trim()})` : ''
-                        }`
-                      : 'No medicine'}
-                  </span>
-                  {symptomText(m) ? (
-                    <span className="rounded-pill border border-border-strong px-2 py-0.5 text-xs font-medium text-text">
-                      {symptomText(m)}
+              {selectedReadings.map((m) => {
+                const pp = m.systolic - m.diastolic;
+                const ppBand = classifyPulsePressure(pp);
+                return (
+                  <li
+                    key={m.id}
+                    className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control border border-border bg-surface-inset p-3"
+                  >
+                    <span className="w-16 text-sm font-semibold text-text-dim tabular-nums">
+                      {formatTime(m.datetime)}
                     </span>
-                  ) : null}
-                  {m.notes ? (
-                    <span className="w-full text-sm italic text-text-dim">
-                      &ldquo;{m.notes}&rdquo;
+                    <span className="text-lg font-bold tabular-nums">
+                      {formatBP(m.systolic, m.diastolic)}
+                      <span className="ml-1 text-xs font-medium text-text-dim">mmHg</span>
                     </span>
-                  ) : null}
-                </li>
-              ))}
+                    <BpBadge systolic={m.systolic} diastolic={m.diastolic} size="sm" />
+                    <span
+                      className="text-sm tabular-nums"
+                      style={
+                        ppBand !== 'normal'
+                          ? { color: 'var(--danger)', fontWeight: 600 }
+                          : { color: 'var(--text-dim)' }
+                      }
+                    >
+                      PP {pp} mmHg
+                      {ppBand === 'wide' ? ' (Wide)' : ppBand === 'narrow' ? ' (Narrow)' : ''}
+                    </span>
+                    <span className="text-sm tabular-nums" style={{ color: 'var(--pulse)' }}>
+                      Pulse {m.pulse} bpm
+                    </span>
+                    {m.pulse < 60 || m.pulse > 100 ? (
+                      <PulseBadge pulse={m.pulse} size="sm" />
+                    ) : null}
+                    <span className="text-sm text-text-dim">
+                      {ARM_USED_LABELS[m.armUsed]} ·{' '}
+                      {medicineWasTaken(m.medicineDose)
+                        ? `${MEDICINE_DOSE_LABELS[m.medicineDose]} dose${
+                            m.medicineName.trim() ? ` (${m.medicineName.trim()})` : ''
+                          }`
+                        : 'No medicine'}
+                    </span>
+                    {symptomText(m) ? (
+                      <span className="rounded-pill border border-border-strong px-2 py-0.5 text-xs font-medium text-text">
+                        {symptomText(m)}
+                      </span>
+                    ) : null}
+                    {m.notes ? (
+                      <span className="w-full text-sm italic text-text-dim">
+                        &ldquo;{m.notes}&rdquo;
+                      </span>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
@@ -444,6 +462,23 @@ export function BpYearHeatmap({
                 {hovered.cell.readings.length} reading{hovered.cell.readings.length > 1 ? 's' : ''}{' '}
                 · Pulse {hovered.cell.critical.reading.pulse} bpm
               </div>
+              {(() => {
+                const pp =
+                  hovered.cell.critical.reading.systolic - hovered.cell.critical.reading.diastolic;
+                const ppBand = classifyPulsePressure(pp);
+                return (
+                  <div className="text-text-dim tabular-nums">
+                    Pulse pressure{' '}
+                    <span
+                      className={ppBand !== 'normal' ? 'font-semibold' : undefined}
+                      style={ppBand !== 'normal' ? { color: 'var(--danger)' } : undefined}
+                    >
+                      {pp} mmHg
+                      {ppBand === 'wide' ? ' (Wide)' : ppBand === 'narrow' ? ' (Narrow)' : ''}
+                    </span>
+                  </div>
+                );
+              })()}
               {symptomText(hovered.cell.critical.reading) ? (
                 <div className="text-text-dim">
                   Symptoms: {symptomText(hovered.cell.critical.reading)}

@@ -1,6 +1,10 @@
 'use client';
 
-import { classifyMeasurement, classifyMeasurementPulse } from '@bp-tracker/analytics';
+import {
+  classifyMeasurement,
+  classifyMeasurementPulse,
+  classifyPulsePressure,
+} from '@bp-tracker/analytics';
 import {
   ARM_USED_LABELS,
   MEDICINE_DOSE_LABELS,
@@ -26,6 +30,7 @@ type SortKey =
   | 'datetime'
   | 'systolic'
   | 'diastolic'
+  | 'pulsePressure'
   | 'pulse'
   | 'bpCategory'
   | 'arm'
@@ -37,6 +42,7 @@ const SORT_KEYS: readonly SortKey[] = [
   'datetime',
   'systolic',
   'diastolic',
+  'pulsePressure',
   'pulse',
   'bpCategory',
   'arm',
@@ -90,12 +96,16 @@ function MeasurementsContent() {
       measurements.map((m) => {
         const bpCat = classifyMeasurement(m);
         const pulseCat = classifyMeasurementPulse(m);
+        const pulsePressure = m.systolic - m.diastolic;
+        const pulsePressureBand = classifyPulsePressure(pulsePressure);
         const med = medicineText(m);
         const sym = symptomText(m);
         return {
           m,
           bpCat,
           pulseCat,
+          pulsePressure,
+          pulsePressureBand,
           med,
           sym,
           ts: new Date(m.datetime).getTime(),
@@ -103,6 +113,7 @@ function MeasurementsContent() {
             formatDateTime(m.datetime),
             `${m.systolic}/${m.diastolic}`,
             `${m.systolic} / ${m.diastolic}`,
+            pulsePressureBand !== 'normal' ? `${pulsePressureBand} pulse pressure` : '',
             `${m.pulse}`,
             bpCat.label,
             pulseCat.label,
@@ -151,6 +162,8 @@ function MeasurementsContent() {
             return row.m.systolic;
           case 'diastolic':
             return row.m.diastolic;
+          case 'pulsePressure':
+            return row.pulsePressure;
           case 'pulse':
             return row.m.pulse;
           case 'bpCategory':
@@ -278,6 +291,13 @@ function MeasurementsContent() {
                     onSort={handleSortChange}
                   />
                   <SortHeader
+                    column="pulsePressure"
+                    label="Pulse pressure"
+                    sort={sort}
+                    numeric
+                    onSort={handleSortChange}
+                  />
+                  <SortHeader
                     column="pulse"
                     label="Pulse (bpm)"
                     sort={sort}
@@ -313,7 +333,7 @@ function MeasurementsContent() {
                 </tr>
               </thead>
               <tbody>
-                {visible.map(({ m, med, sym, pulseCat }) => (
+                {visible.map(({ m, med, sym, pulseCat, pulsePressure, pulsePressureBand }) => (
                   <tr key={m.id}>
                     <td className="num">
                       <time dateTime={m.datetime}>{formatDateTime(m.datetime)}</time>
@@ -323,6 +343,21 @@ function MeasurementsContent() {
                     </td>
                     <td className="num font-semibold" style={{ color: 'var(--diastolic)' }}>
                       {m.diastolic}
+                    </td>
+                    <td
+                      className="num font-semibold"
+                      style={
+                        pulsePressureBand !== 'normal' ? { color: 'var(--danger)' } : undefined
+                      }
+                    >
+                      <span className="inline-flex items-center justify-end gap-1.5">
+                        <span>{pulsePressure}</span>
+                        {pulsePressureBand !== 'normal' ? (
+                          <span className="rounded-pill border border-current px-1.5 py-0.5 text-xs font-semibold leading-none">
+                            {pulsePressureBand === 'wide' ? 'Wide' : 'Narrow'}
+                          </span>
+                        ) : null}
+                      </span>
                     </td>
                     <td className="num">
                       <span className="inline-flex items-center justify-end gap-1.5">

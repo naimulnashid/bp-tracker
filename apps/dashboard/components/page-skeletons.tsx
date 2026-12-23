@@ -217,26 +217,28 @@ export function MeasurementsSkeleton() {
             'Date & time',
             'Systolic',
             'Diastolic',
-            'Pulse',
+            'Pulse pressure',
+            'Pulse (bpm)',
             'BP category',
-            'Pulse category',
             'Arm',
             'Medicine',
             'Symptoms',
+            'Notes',
           ]}
           sample={[
             '2026-12-20 14:30',
             '128',
             '82',
+            '46',
             '74',
-            'Normal',
             'Normal',
             'Left',
             'Full - Amlodipine',
-            'None',
+            '-',
+            '-',
           ]}
           rows={10}
-          numeric={[1, 2, 3]}
+          numeric={[1, 2, 3, 4]}
         />
       </div>
     </>

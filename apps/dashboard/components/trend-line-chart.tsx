@@ -113,15 +113,66 @@ function OnyxBpTooltip({ active, label, payload, unit }: CustomTooltipProps) {
               />
               Pulse pressure
             </dt>
-            <dd className="tabular">
+            <dd
+              className="tabular"
+              style={pulsePressure.tag ? { color: 'var(--danger)' } : undefined}
+            >
               {pulsePressure.value} {unit}
             </dd>
-            <dd className="chart-tooltip-share">{pulsePressure.tag}</dd>
+            <dd
+              className="chart-tooltip-share"
+              style={pulsePressure.tag ? { color: 'var(--danger)' } : undefined}
+            >
+              {pulsePressure.tag}
+            </dd>
           </div>
         ) : null}
       </dl>
     </div>
   );
+}
+
+export interface PulsePressureSegment {
+  key: string;
+  x: string;
+  y1: number;
+  y2: number;
+  value: number;
+  band: 'narrow' | 'wide';
+}
+
+/**
+ * Return vertical segments connecting diastolic and systolic points whenever a
+ * BP chart row has pulse pressure outside the normal 25-60 mmHg range.
+ */
+export function outOfRangePulsePressureSegments(
+  rows: readonly ChartRow[],
+  series: readonly ChartSeries[],
+): PulsePressureSegment[] {
+  const hasBpPair =
+    series.some((s) => s.key === 'systolic') && series.some((s) => s.key === 'diastolic');
+  if (!hasBpPair) return [];
+
+  const segments: PulsePressureSegment[] = [];
+  for (let i = 0; i < rows.length; i += 1) {
+    const row = rows[i]!;
+    const sys = row.systolic;
+    const dia = row.diastolic;
+    if (typeof sys !== 'number' || typeof dia !== 'number') continue;
+    if (!Number.isFinite(sys) || !Number.isFinite(dia)) continue;
+    const value = Math.round(sys - dia);
+    const band = classifyPulsePressure(value);
+    if (band === 'normal') continue;
+    segments.push({
+      key: `pp-${i}-${row.name}`,
+      x: row.name,
+      y1: dia,
+      y2: sys,
+      value,
+      band,
+    });
+  }
+  return segments;
 }
 
 /** Generic Onyx-themed Recharts 3 line chart with 15px small axis text and opaque tooltip. */
@@ -191,6 +242,8 @@ export function LineChartBase({
       ? [Math.floor(minVal - 6), Math.ceil(maxVal + 10)]
       : ['auto', 'auto'];
 
+  const outOfRangeSegments = outOfRangePulsePressureSegments(rows, series);
+
   return (
     <div className="chart" style={{ width: '100%', height }}>
       <ResponsiveContainer>
@@ -236,6 +289,19 @@ export function LineChartBase({
                 fontSize: 12,
                 fontWeight: 600,
               }}
+            />
+          ))}
+          {outOfRangeSegments.map((seg) => (
+            <ReferenceLine
+              key={seg.key}
+              segment={[
+                { x: seg.x, y: seg.y1 },
+                { x: seg.x, y: seg.y2 },
+              ]}
+              stroke="var(--danger)"
+              strokeWidth={2}
+              strokeOpacity={0.9}
+              ifOverflow="extendDomain"
             />
           ))}
           {series.map((s) => (

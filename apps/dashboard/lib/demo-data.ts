@@ -39,7 +39,8 @@ export function buildDemoMeasurements(): Measurement[] {
       const armUsed = k === 0 ? 'left' : 'right';
       const armDelta = armUsed === 'right' ? 3 : 0;
 
-      const systolic = Math.round(118 + trend + medDelta + armDelta + (n1 - 0.5) * 18);
+      const wideSpike = offset === 8 || offset === 22 ? 22 : 0;
+      const systolic = Math.round(118 + trend + medDelta + armDelta + wideSpike + (n1 - 0.5) * 18);
       const diastolic = Math.round(
         75 + Math.round(trend * 0.45) + Math.round(medDelta * 0.4) + (n2 - 0.5) * 10,
       );
