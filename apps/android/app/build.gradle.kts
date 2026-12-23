@@ -26,6 +26,53 @@ val signingProps: Properties? = run {
     }
 }
 
+val appVersionName = "2.1.0"
+val appSlug = "bp-tracker"
+
+base {
+    archivesName.set("$appSlug-$appVersionName")
+}
+
+abstract class RenameReleaseApkTask : DefaultTask() {
+    @get:InputDirectory
+    abstract val apkDir: DirectoryProperty
+
+    @get:Input
+    abstract val sourceName: Property<String>
+
+    @get:Input
+    abstract val targetName: Property<String>
+
+    @TaskAction
+    fun rename() {
+        val dir = apkDir.get().asFile
+        val src = File(dir, sourceName.get())
+        val dst = File(dir, targetName.get())
+        if (src.exists()) {
+            if (dst.exists()) dst.delete()
+            if (!src.renameTo(dst)) {
+                src.copyTo(dst, overwrite = true)
+                src.delete()
+            }
+        }
+        val metadata = File(dir, "output-metadata.json")
+        if (metadata.exists()) {
+            val updated = metadata.readText().replace(sourceName.get(), targetName.get())
+            metadata.writeText(updated)
+        }
+    }
+}
+
+val renameReleaseApk = tasks.register<RenameReleaseApkTask>("renameReleaseApk") {
+    apkDir.set(layout.buildDirectory.dir("outputs/apk/release"))
+    sourceName.set("$appSlug-$appVersionName-release.apk")
+    targetName.set("$appSlug-$appVersionName.apk")
+}
+
+tasks.matching { it.name == "assembleRelease" }.configureEach {
+    finalizedBy(renameReleaseApk)
+}
+
 android {
     namespace = "com.bptracker.app"
     compileSdk = 37
@@ -35,7 +82,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 4
-        versionName = "2.1.0"
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
