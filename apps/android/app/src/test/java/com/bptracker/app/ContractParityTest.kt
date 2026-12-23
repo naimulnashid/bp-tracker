@@ -12,12 +12,15 @@ import com.bptracker.app.domain.MeasurementDraft
 import com.bptracker.app.domain.MedicineDose
 import com.bptracker.app.domain.PULSE_CATEGORIES
 import com.bptracker.app.domain.PulseCategoryId
+import com.bptracker.app.domain.PulsePressureBand
 import com.bptracker.app.domain.Summary
 import com.bptracker.app.domain.Symptom
 import com.bptracker.app.domain.UuidV7
 import com.bptracker.app.domain.classifyBloodPressure
 import com.bptracker.app.domain.classifyPulse
+import com.bptracker.app.domain.classifyPulsePressure
 import com.bptracker.app.domain.computeStatistics
+import com.bptracker.app.domain.pulsePressureOf
 import com.bptracker.app.domain.summarize
 import com.bptracker.app.domain.validateMeasurementDraft
 import kotlinx.serialization.Serializable
@@ -254,6 +257,16 @@ class ContractParityTest {
         val stats = computeStatistics(listOf(satReading, friReading), today = LocalDate.of(2026, 12, 20), zone = ZoneOffset.UTC)
         assertEquals(1, stats.thisWeek) // Only Saturday counts in Saturday-start week for Sunday Dec 20
         assertEquals(2, stats.total)
+    }
+
+    @Test
+    fun pulsePressure_classificationAndBounds() {
+        assertEquals(44, pulsePressureOf(124, 80))
+        assertEquals(PulsePressureBand.Narrow, classifyPulsePressure(24))
+        assertEquals(PulsePressureBand.Normal, classifyPulsePressure(25))
+        assertEquals(PulsePressureBand.Normal, classifyPulsePressure(44))
+        assertEquals(PulsePressureBand.Normal, classifyPulsePressure(60))
+        assertEquals(PulsePressureBand.Wide, classifyPulsePressure(61))
     }
 
     private fun relativeLuminance(argb: Long): Double {

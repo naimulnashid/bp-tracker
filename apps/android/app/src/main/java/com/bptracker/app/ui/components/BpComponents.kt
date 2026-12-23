@@ -110,9 +110,12 @@ import com.bptracker.app.domain.Measurement
 import com.bptracker.app.domain.PULSE_CATEGORIES
 import com.bptracker.app.domain.PulseCategoryId
 import com.bptracker.app.domain.PulseCategoryMeta
+import com.bptracker.app.domain.PulsePressureBand
 import com.bptracker.app.domain.Symptom
 import com.bptracker.app.domain.classifyBloodPressure
 import com.bptracker.app.domain.classifyPulse
+import com.bptracker.app.domain.classifyPulsePressure
+import com.bptracker.app.domain.pulsePressureOf
 import com.bptracker.app.domain.startOfSaturdayWeek
 import com.bptracker.app.ui.theme.BpThemeExtras
 import com.bptracker.app.ui.theme.MinTouchTarget
@@ -265,6 +268,23 @@ fun PulseCategoryBadge(pulse: Int, compact: Boolean = false) {
         contentDesc = "Pulse category: ${meta.label}",
         fillArgb = if (BpThemeExtras.isDark) meta.dark.fillArgb else meta.light.fillArgb,
         onArgb = if (BpThemeExtras.isDark) meta.dark.onArgb else meta.light.onArgb,
+    )
+}
+
+@Composable
+fun PulsePressureBadge(systolic: Int, diastolic: Int) {
+    val pp = pulsePressureOf(systolic, diastolic)
+    val band = classifyPulsePressure(pp)
+    if (band == PulsePressureBand.Normal) return
+    val label = if (band == PulsePressureBand.Wide) "Wide PP" else "Narrow PP"
+    // WCAG AA danger pill colours matching Grade 2 / Grade 3 clinical badges
+    val fillArgb = if (BpThemeExtras.isDark) 0xFFFF7A7A else 0xFFC6370B
+    val onArgb = if (BpThemeExtras.isDark) 0xFF2A0000 else 0xFFFFFFFF
+    CategoryPill(
+        label = label,
+        contentDesc = "${band.label} pulse pressure: $pp mmHg",
+        fillArgb = fillArgb,
+        onArgb = onArgb,
     )
 }
 
@@ -682,6 +702,9 @@ fun ReadingCard(
                 }
             }
 
+            val pp = pulsePressureOf(measurement.systolic, measurement.diastolic)
+            val ppBand = classifyPulsePressure(pp)
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -697,9 +720,12 @@ fun ReadingCard(
                         color = Onyx.colors.text,
                     )
                     Text(
-                        text = "mmHg",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Onyx.colors.textDim,
+                        text = "mmHg · PP $pp",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = if (ppBand != PulsePressureBand.Normal) FontWeight.SemiBold else FontWeight.Normal,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = if (ppBand != PulsePressureBand.Normal) Onyx.colors.danger else Onyx.colors.textDim,
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
@@ -735,9 +761,12 @@ fun ReadingCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 BpCategoryBadge(measurement.systolic, measurement.diastolic)
-                // Show pulse badge only when outside normal range (ui.md:177)
+                // Show pulse and pulse-pressure badges only when outside normal range (ui.md:177)
                 if (classifyPulse(measurement.pulse).id != PulseCategoryId.Normal) {
                     PulseCategoryBadge(measurement.pulse)
+                }
+                if (ppBand != PulsePressureBand.Normal) {
+                    PulsePressureBadge(measurement.systolic, measurement.diastolic)
                 }
             }
 

@@ -199,3 +199,17 @@ fun pulseCategoryDistribution(measurements: List<Measurement>): Map<PulseCategor
     }
     return counts
 }
+
+enum class PulsePressureBand(val label: String) {
+    Narrow("Narrow"),
+    Normal("Normal"),
+    Wide("Wide"),
+}
+
+fun pulsePressureOf(systolic: Int, diastolic: Int): Int = systolic - diastolic
+
+fun classifyPulsePressure(pp: Int): PulsePressureBand = when {
+    pp < 25 -> PulsePressureBand.Narrow
+    pp > 60 -> PulsePressureBand.Wide
+    else -> PulsePressureBand.Normal
+}

@@ -54,14 +54,18 @@ import com.bptracker.app.data.local.AppPreferences
 import com.bptracker.app.domain.DateFormatting
 import com.bptracker.app.domain.Measurement
 import com.bptracker.app.domain.PulseCategoryId
+import com.bptracker.app.domain.PulsePressureBand
 import com.bptracker.app.domain.classifyBloodPressure
 import com.bptracker.app.domain.classifyPulse
+import com.bptracker.app.domain.classifyPulsePressure
 import com.bptracker.app.domain.computeStreaks
 import com.bptracker.app.domain.localDateOf
+import com.bptracker.app.domain.pulsePressureOf
 import com.bptracker.app.ui.components.BpCategoryBadge
 import com.bptracker.app.ui.components.OnyxCard
 import com.bptracker.app.ui.components.PrimaryActionButton
 import com.bptracker.app.ui.components.PulseCategoryBadge
+import com.bptracker.app.ui.components.PulsePressureBadge
 import com.bptracker.app.ui.components.scaledIconSize
 import com.bptracker.app.ui.theme.BpThemeExtras
 import com.bptracker.app.ui.theme.MinTouchTarget
@@ -195,6 +199,9 @@ fun HomeScreen(
 
                 Spacer(Modifier.height(12.dp))
 
+                val latestPp = pulsePressureOf(latestToday.systolic, latestToday.diastolic)
+                val latestPpBand = classifyPulsePressure(latestPp)
+
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -202,6 +209,9 @@ fun HomeScreen(
                     BpCategoryBadge(latestToday.systolic, latestToday.diastolic)
                     if (classifyPulse(latestToday.pulse).id != PulseCategoryId.Normal) {
                         PulseCategoryBadge(latestToday.pulse)
+                    }
+                    if (latestPpBand != PulsePressureBand.Normal) {
+                        PulsePressureBadge(latestToday.systolic, latestToday.diastolic)
                     }
                 }
 
@@ -239,6 +249,25 @@ fun HomeScreen(
                                 color = Onyx.colors.text,
                             )
                         }
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "Pulse pressure",
+                            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp),
+                            color = Onyx.colors.textDim,
+                        )
+                        Text(
+                            text = "$latestPp mmHg",
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            color = if (latestPpBand != PulsePressureBand.Normal) {
+                                Onyx.colors.danger
+                            } else {
+                                Onyx.colors.text
+                            },
+                        )
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
