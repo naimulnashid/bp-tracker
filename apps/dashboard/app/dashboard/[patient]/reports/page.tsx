@@ -10,6 +10,7 @@ import {
   BP_CATEGORY_IDS,
   categoryDistribution,
   classifyMeasurement,
+  classifyPulsePressure,
   computeMedicationAdherence,
   computeMorningEvening,
   computePulsePressure,
@@ -38,6 +39,7 @@ const PAPER = {
   muted: '#52525b',
   border: '#e3e5ea',
   surface: '#ffffff',
+  danger: '#c6370b',
 };
 
 function MetricRow({ label, summary, unit }: { label: string; summary: Summary; unit: string }) {
@@ -255,6 +257,7 @@ export default function ReportsPage() {
                 <th className="pb-1 pr-2 text-left font-semibold">Date &amp; time</th>
                 <th className="px-1.5 pb-1 text-right font-semibold">Sys</th>
                 <th className="px-1.5 pb-1 text-right font-semibold">Dia</th>
+                <th className="px-1.5 pb-1 text-right font-semibold">PP</th>
                 <th className="px-1.5 pb-1 text-right font-semibold">Pulse</th>
                 <th className="px-1.5 pb-1 text-left font-semibold">Category</th>
                 <th className="px-1.5 pb-1 text-left font-semibold">Arm</th>
@@ -267,6 +270,8 @@ export default function ReportsPage() {
               {filtered.map((m: Measurement) => {
                 const cat = classifyMeasurement(m);
                 const c = cat.colors.light;
+                const pp = m.systolic - m.diastolic;
+                const ppBand = classifyPulsePressure(pp);
                 return (
                   <tr key={m.id} style={{ borderTop: `1px solid ${PAPER.border}` }}>
                     <td className="whitespace-nowrap py-1.5 pr-2 tabular-nums">
@@ -277,6 +282,15 @@ export default function ReportsPage() {
                     </td>
                     <td className="px-1.5 py-1.5 text-right font-semibold tabular-nums">
                       {m.diastolic}
+                    </td>
+                    <td
+                      className="whitespace-nowrap px-1.5 py-1.5 text-right tabular-nums"
+                      style={
+                        ppBand !== 'normal' ? { color: PAPER.danger, fontWeight: 700 } : undefined
+                      }
+                    >
+                      {pp}
+                      {ppBand === 'wide' ? ' (Wide)' : ppBand === 'narrow' ? ' (Narrow)' : ''}
                     </td>
                     <td className="px-1.5 py-1.5 text-right tabular-nums">{m.pulse}</td>
                     <td className="px-1.5 py-1.5">

@@ -288,15 +288,16 @@ h3 {
   position: fixed;
   z-index: 70;
   pointer-events: none;
-  min-width: 180px;
-  max-width: 280px;
-  padding: 8px 10px;
+  min-width: 240px;
+  max-width: 360px;
+  padding: 12px 15px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
   background: var(--popover);
   color: var(--text);
   box-shadow: var(--shadow-pop);
-  font-size: var(--fs-caption);
+  font-size: var(--fs-small);
+  line-height: 1.5;
 }
 
 /* Print: white page, light tokens, exact colours, and only the report sheet visible. */

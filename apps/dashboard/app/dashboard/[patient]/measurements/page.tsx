@@ -53,12 +53,13 @@ const SORT_KEYS: readonly SortKey[] = [
 
 const DEFAULT_SORT: Sort<SortKey> = { key: 'datetime', dir: 'desc' };
 
-type QuickFilter = 'all' | 'high' | 'low' | 'symptoms' | 'missedMed';
+type QuickFilter = 'all' | 'high' | 'low' | 'abnormalPp' | 'symptoms' | 'missedMed';
 
 const QUICK_FILTERS: { value: QuickFilter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'high', label: 'High BP (≥140/90)' },
   { value: 'low', label: 'Low BP (<90/60)' },
+  { value: 'abnormalPp', label: 'Abnormal PP (<25 / >60)' },
   { value: 'symptoms', label: 'With symptoms' },
   { value: 'missedMed', label: 'No medicine' },
 ];
@@ -142,6 +143,8 @@ function MeasurementsContent() {
         }
       } else if (quickFilter === 'low') {
         if (item.bpCat.id !== 'hypotension') return false;
+      } else if (quickFilter === 'abnormalPp') {
+        if (item.pulsePressureBand === 'normal') return false;
       } else if (quickFilter === 'symptoms') {
         if (!item.sym) return false;
       } else if (quickFilter === 'missedMed') {

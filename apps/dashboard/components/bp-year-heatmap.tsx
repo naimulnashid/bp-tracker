@@ -435,56 +435,90 @@ export function BpYearHeatmap({
           role="tooltip"
           style={{
             left: `${Math.min(
-              Math.max(hovered.x, 140),
-              typeof window !== 'undefined' ? window.innerWidth - 150 : hovered.x,
+              Math.max(hovered.x, 180),
+              typeof window !== 'undefined' ? window.innerWidth - 180 : hovered.x,
             )}px`,
-            top: `${Math.max(hovered.y - 10, 16)}px`,
+            top: `${Math.max(hovered.y - 12, 16)}px`,
             transform: 'translate(-50%, -100%)',
           }}
         >
-          <div className="font-semibold text-text">
+          <div className="chart-tooltip-title">
             {formatWordedDate(`${hovered.cell.date}T12:00:00`)}
           </div>
           {hovered.cell.isFuture ? (
-            <div className="mt-0.5 text-text-dim">Upcoming date</div>
+            <div className="text-text-dim">Upcoming date</div>
           ) : !hovered.cell.critical ? (
-            <div className="mt-0.5 text-text-dim">No readings recorded</div>
+            <div className="text-text-dim">No readings recorded</div>
           ) : (
-            <div className="mt-1 space-y-0.5">
-              <div className="font-semibold tabular-nums">
-                {formatBP(
-                  hovered.cell.critical.reading.systolic,
-                  hovered.cell.critical.reading.diastolic,
-                )}{' '}
-                mmHg · {hovered.cell.critical.category.shortLabel}
-              </div>
-              <div className="text-text-dim tabular-nums">
-                {hovered.cell.readings.length} reading{hovered.cell.readings.length > 1 ? 's' : ''}{' '}
-                · Pulse {hovered.cell.critical.reading.pulse} bpm
-              </div>
-              {(() => {
-                const pp =
-                  hovered.cell.critical.reading.systolic - hovered.cell.critical.reading.diastolic;
-                const ppBand = classifyPulsePressure(pp);
-                return (
-                  <div className="text-text-dim tabular-nums">
-                    Pulse pressure{' '}
-                    <span
-                      className={ppBand !== 'normal' ? 'font-semibold' : undefined}
-                      style={ppBand !== 'normal' ? { color: 'var(--danger)' } : undefined}
-                    >
-                      {pp} mmHg
-                      {ppBand === 'wide' ? ' (Wide)' : ppBand === 'narrow' ? ' (Narrow)' : ''}
-                    </span>
+            (() => {
+              const reading = hovered.cell.critical.reading;
+              const pp = reading.systolic - reading.diastolic;
+              const ppBand = classifyPulsePressure(pp);
+              const ppTag = ppBand === 'wide' ? 'Wide' : ppBand === 'narrow' ? 'Narrow' : '';
+              const symptoms = symptomText(reading);
+              return (
+                <>
+                  <dl className="chart-tooltip-rows">
+                    <div className="chart-tooltip-row">
+                      <dt>
+                        <span
+                          className="swatch"
+                          style={{ background: 'var(--systolic)' }}
+                          aria-hidden
+                        />
+                        Blood pressure
+                      </dt>
+                      <dd className="tabular">
+                        {formatBP(reading.systolic, reading.diastolic)} mmHg
+                      </dd>
+                      <dd className="chart-tooltip-share" />
+                    </div>
+                    <div className="chart-tooltip-row">
+                      <dt>
+                        <span
+                          className="swatch"
+                          style={{
+                            background: 'transparent',
+                            boxShadow: 'inset 0 0 0 1.5px var(--text-faint)',
+                          }}
+                          aria-hidden
+                        />
+                        Pulse pressure
+                      </dt>
+                      <dd
+                        className="tabular"
+                        style={ppTag ? { color: 'var(--danger)' } : undefined}
+                      >
+                        {pp} mmHg
+                      </dd>
+                      <dd
+                        className="chart-tooltip-share"
+                        style={ppTag ? { color: 'var(--danger)' } : undefined}
+                      >
+                        {ppTag}
+                      </dd>
+                    </div>
+                    <div className="chart-tooltip-row">
+                      <dt>
+                        <span
+                          className="swatch"
+                          style={{ background: 'var(--pulse)' }}
+                          aria-hidden
+                        />
+                        Pulse
+                      </dt>
+                      <dd className="tabular">{reading.pulse} bpm</dd>
+                      <dd className="chart-tooltip-share" />
+                    </div>
+                  </dl>
+                  <div className="mt-2.5 border-t border-border pt-2 text-xs text-text-dim tabular-nums">
+                    {hovered.cell.critical.category.label} · {hovered.cell.readings.length} reading
+                    {hovered.cell.readings.length > 1 ? 's' : ''}
+                    {symptoms ? <div className="mt-0.5">Symptoms: {symptoms}</div> : null}
                   </div>
-                );
-              })()}
-              {symptomText(hovered.cell.critical.reading) ? (
-                <div className="text-text-dim">
-                  Symptoms: {symptomText(hovered.cell.critical.reading)}
-                </div>
-              ) : null}
-            </div>
+                </>
+              );
+            })()
           )}
         </div>
       ) : null}
