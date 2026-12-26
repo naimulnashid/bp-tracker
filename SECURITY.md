@@ -12,7 +12,7 @@ BP Tracker stores personal blood pressure, pulse, medication, and symptom logs. 
 ## Data Handling Summary
 
 - **Local storage:** Readings live locally on the Android device for offline use. In the native Kotlin rewrite, auth tokens are stored using Android Keystore-backed encryption and automatic cloud device backups of sensitive files are disabled.
-- **Cloud storage:** Readings sync to Supabase PostgreSQL over TLS. Each patient owns their own rows under RLS; caregivers can only view data for patients who explicitly invited them and whose invite they accepted.
+- **Cloud storage:** Readings sync to Supabase PostgreSQL over TLS. Each patient owns their own rows under RLS; caregivers can only view data for patients who explicitly invited them and whose invite they accepted. The patient and address of an invite cannot be changed after it is created.
 - **Secrets:** No `.env*`, `local.properties`, signing keystores, or personal medical exports are committed to version control.
 
 ## Reporting a Vulnerability

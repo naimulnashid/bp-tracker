@@ -99,7 +99,7 @@ Copy the example templates and fill in your Supabase project credentials (never 
 
 - **Dashboard (`apps/dashboard`):** Copy `apps/dashboard/.env.local.example` to `apps/dashboard/.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 - **Android (`apps/android`):** Create `apps/android/local.properties` (gitignored) with `sdk.dir`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SIGNING_PROPERTIES_FILE`.
-- **Supabase:** Apply `supabase/migrations/20261220000001_bp_tracker_schema.sql` and expose the `bp_tracker` schema in Supabase Data API settings.
+- **Supabase:** Apply every file in `supabase/migrations/` in name order and expose the `bp_tracker` schema in Supabase Data API settings.
 
 ## Tech Stack and Architecture
 

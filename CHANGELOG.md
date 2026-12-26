@@ -4,6 +4,10 @@ All notable changes to BP Tracker are recorded in this file.
 
 ## [Unreleased]
 
+### Security
+
+- Accepting a caregiver invitation can change only its status and who accepted it. An invited account could previously rewrite which patient the invitation was for and read that patient's readings, if it knew their internal ID. If you run your own database, apply `supabase/migrations/20261226000001_lock_caregiver_grant_columns.sql`.
+
 ## [2.2.1] - 2026-12-26
 
 ### Changed

@@ -759,10 +759,10 @@ export function PublicShowcase() {
                     1
                   </span>
                   <div>
-                    <strong className="text-text">Apply the Supabase migration</strong>
+                    <strong className="text-text">Apply the Supabase migrations</strong>
                     <p className="mt-1 text-sm text-text-dim">
-                      Run <code>supabase/migrations/20261220000001_bp_tracker_schema.sql</code> and
-                      expose <code>bp_tracker</code> in Supabase Data API settings.
+                      Run every file in <code>supabase/migrations/</code> in name order and expose{' '}
+                      <code>bp_tracker</code> in Supabase Data API settings.
                     </p>
                   </div>
                 </li>
