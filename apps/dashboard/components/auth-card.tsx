@@ -2,9 +2,10 @@
 
 import { ArrowLeft, Eye, EyeOff, HeartPulse } from 'lucide-react';
 import Link from 'next/link';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { ThemeToggle } from '@/components/onyx/ThemeToggle';
 import { useAuth } from '@/lib/auth-context';
+import { fetchSignUpsOpen, isSignUpRefused } from '@/lib/sign-ups';
 import { ChipGroup } from './ui';
 
 type AuthMode = 'signin' | 'signup';
@@ -31,6 +32,20 @@ export function AuthCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [signUpsOpen, setSignUpsOpen] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const refused = isSignUpRefused(window.location.href);
+    void fetchSignUpsOpen().then((open) => {
+      if (!active) return;
+      setSignUpsOpen(open);
+      if (refused) setError('There is no account for that Google address.');
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -104,18 +119,20 @@ export function AuthCard({
               {mode === 'signin' ? 'Caregiver sign-in' : 'Create caregiver account'}
             </h1>
 
-            <div className="mb-5 flex justify-center">
-              <ChipGroup
-                label="Sign in method"
-                options={AUTH_MODES}
-                value={mode}
-                onChange={(next) => {
-                  setMode(next);
-                  setError(null);
-                  setInfo(null);
-                }}
-              />
-            </div>
+            {signUpsOpen ? (
+              <div className="mb-5 flex justify-center">
+                <ChipGroup
+                  label="Sign in method"
+                  options={AUTH_MODES}
+                  value={mode}
+                  onChange={(next) => {
+                    setMode(next);
+                    setError(null);
+                    setInfo(null);
+                  }}
+                />
+              </div>
+            ) : null}
 
             <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4 text-left">
               {mode === 'signup' ? (
@@ -238,6 +255,17 @@ export function AuthCard({
             >
               Continue with Google
             </button>
+
+            {signUpsOpen === false ? (
+              <p className="mt-5 text-center text-sm text-text-dim">
+                Accounts are by invitation.
+                <br />
+                <Link href="/#install" className="text-accent-bright hover:underline">
+                  Set up your own
+                </Link>{' '}
+                with a free Supabase project.
+              </p>
+            ) : null}
           </>
         )}
       </div>

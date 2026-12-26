@@ -112,6 +112,11 @@ data class CreateGrantDto(
     val status: String = "pending",
 )
 
+@Serializable
+private data class AuthSettingsDto(
+    @SerialName("disable_signup") val disableSignup: Boolean? = null,
+)
+
 data class PullResult(
     val rows: List<MeasurementEntity>,
     val nextCursor: SyncCursor?,
@@ -137,6 +142,12 @@ class BpRemoteClient(
         get() = supabaseUrl.startsWith("https://") && apiKey.isNotBlank() && !supabaseUrl.contains("unconfigured")
 
     private var lastSyncedProfile: ProfileUpsertDto? = null
+
+    /** Whether anybody may create an account on this project, or null when it could not be asked. */
+    suspend fun signUpsOpen(): Boolean? = runCatching {
+        val resp = http.get("${supabaseUrl.trimEnd('/')}/auth/v1/settings") { header("apikey", apiKey) }
+        if (resp.status.isSuccess()) resp.body<AuthSettingsDto>().disableSignup?.not() else null
+    }.getOrNull()
 
     /**
      * Writes the profile once per process, then again only when it changes. The

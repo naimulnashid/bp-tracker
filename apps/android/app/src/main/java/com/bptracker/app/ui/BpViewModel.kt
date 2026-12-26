@@ -122,6 +122,9 @@ class BpViewModel(
     private val _authForm = MutableStateFlow(AuthFormState())
     val authForm: StateFlow<AuthFormState> = _authForm.asStateFlow()
 
+    private val _signUpsOpen = MutableStateFlow<Boolean?>(null)
+    val signUpsOpen: StateFlow<Boolean?> = _signUpsOpen.asStateFlow()
+
     private val _pendingJsonImport = MutableStateFlow<PendingJsonImport?>(null)
     val pendingJsonImport: StateFlow<PendingJsonImport?> = _pendingJsonImport.asStateFlow()
 
@@ -302,6 +305,16 @@ class BpViewModel(
 
     fun clearAuthFeedback() {
         _authForm.value = _authForm.value.copy(error = null, info = null)
+    }
+
+    /** Asked each time the sign-in screen opens, so opening sign-ups needs no new app version. */
+    fun checkSignUps() {
+        viewModelScope.launch { _signUpsOpen.value = container.remoteClient.signUpsOpen() }
+    }
+
+    /** Google sent back somebody who has no account while sign-ups are closed. */
+    fun googleAccountRefused() {
+        _authForm.value = AuthFormState(error = "There is no account for that Google address.")
     }
 
     fun signInWithGoogle() {

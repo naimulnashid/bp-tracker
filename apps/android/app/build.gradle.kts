@@ -26,7 +26,7 @@ val signingProps: Properties? = run {
     }
 }
 
-val appVersionName = "3.0.0"
+val appVersionName = "3.0.1"
 val appSlug = "bp-tracker"
 
 base {
@@ -86,7 +86,7 @@ android {
         applicationId = "com.bptracker.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 7
+        versionCode = 8
         versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

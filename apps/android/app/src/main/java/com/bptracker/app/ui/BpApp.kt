@@ -139,8 +139,11 @@ fun BpApp(viewModel: BpViewModel) {
                 }
             }
             AuthGateState.NeedsSignIn -> {
+                val signUpsOpen by viewModel.signUpsOpen.collectAsState()
+                LaunchedEffect(Unit) { viewModel.checkSignUps() }
                 SignInScreen(
                     authForm = authForm,
+                    signUpsOpen = signUpsOpen,
                     canCancel = savedAccounts.isNotEmpty(),
                     onCancel = viewModel::cancelAddAccount,
                     onSignInWithGoogle = viewModel::signInWithGoogle,

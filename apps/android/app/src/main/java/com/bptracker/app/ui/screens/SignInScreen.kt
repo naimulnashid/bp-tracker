@@ -86,6 +86,7 @@ private enum class AuthTab(val label: String) {
 @Composable
 fun SignInScreen(
     authForm: AuthFormState,
+    signUpsOpen: Boolean?,
     canCancel: Boolean = false,
     onCancel: () -> Unit = {},
     onSignInWithGoogle: () -> Unit,
@@ -230,21 +231,29 @@ fun SignInScreen(
         // Grouped Email/Password form inside an OnyxCard
         OnyxCard(contentPadding = PaddingValues(18.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                LargeChoiceGrid(
-                    options = AuthTab.entries.map { tab ->
-                        ChoiceItem(
-                            value = tab,
-                            label = tab.label,
-                            icon = if (tab == AuthTab.SignIn) Icons.AutoMirrored.Rounded.Login else Icons.Rounded.PersonAdd,
-                        )
-                    },
-                    selected = setOf(mode),
-                    onSelect = {
-                        mode = it
-                        onClearFeedback()
-                    },
-                    columns = 2,
-                )
+                if (signUpsOpen == true) {
+                    LargeChoiceGrid(
+                        options = AuthTab.entries.map { tab ->
+                            ChoiceItem(
+                                value = tab,
+                                label = tab.label,
+                                icon = if (tab == AuthTab.SignIn) Icons.AutoMirrored.Rounded.Login else Icons.Rounded.PersonAdd,
+                            )
+                        },
+                        selected = setOf(mode),
+                        onSelect = {
+                            mode = it
+                            onClearFeedback()
+                        },
+                        columns = 2,
+                    )
+                } else if (signUpsOpen == false) {
+                    Text(
+                        text = "Accounts are by invitation. Ask the person who sent you this app.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Onyx.colors.textDim,
+                    )
+                }
 
                 AnimatedVisibility(
                     visible = mode == AuthTab.SignUp,

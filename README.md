@@ -2,7 +2,7 @@
 
 An offline-first blood pressure tracking platform built for elderly users and family caregivers, pairing a native Kotlin Android app for daily recording with a clinical Next.js caregiver dashboard backed by Supabase. Measurements are classified against configurable WHO/ISH guideline thresholds (`140/90 mmHg`) and standard resting pulse ranges (`60–100 bpm`) for reference only, never as a diagnosis or medical advice.
 
-> **Latest Release:** [`v3.0.0`](https://github.com/naimulnashid/bp-tracker/releases/latest) — includes the signed offline Android APK (`minSdk 26` / Android 8.0+), the redesigned clinical Caregiver Dashboard, and the `bp_tracker` Supabase schema.
+> **Latest Release:** [`v3.0.1`](https://github.com/naimulnashid/bp-tracker/releases/latest) — includes the signed offline Android APK (`minSdk 26` / Android 8.0+), the redesigned clinical Caregiver Dashboard, and the `bp_tracker` Supabase schema.
 
 ## Tour and Screenshots
 
@@ -51,7 +51,7 @@ The Android app, captured on a Pixel 9 emulator with demo data. Screenshots auto
 
 ## Features
 
-### Native Android App (`apps/android` — v3.0.0)
+### Native Android App (`apps/android` — v3.0.1)
 
 - **Offline-first Room database:** Log, browse, search, filter, and export readings with zero internet required.
 - **Elderly-first accessibility:** 60dp touch targets, Normal/Large text scaling respecting OS font size, worded dates, and WCAG AA high-contrast category badges.

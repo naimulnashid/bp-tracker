@@ -55,6 +55,10 @@ class MainActivity : ComponentActivity() {
 
     private fun handleAuthDeeplink(intent: Intent?) {
         if (!CLOUD_SYNC_AVAILABLE || intent?.data == null) return
+        if (intent.dataString.orEmpty().contains("error_code=signup_disabled")) {
+            viewModel.googleAccountRefused()
+            return
+        }
         runCatching {
             appContainer.supabase.handleDeeplinks(intent)
         }

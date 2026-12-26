@@ -130,4 +130,20 @@ class RemoteClientTest {
         client.pushMeasurements("jwt", "01948c8a-0000-7000-8000-000000000001", entities)
         assertEquals(3, postCount) // 200 + 200 + 50
     }
+
+    @Test
+    fun signUpsOpen_followsTheProjectSetting_andIsUnknownWhenItCannotBeAsked() = runTest {
+        suspend fun ask(body: String, status: HttpStatusCode = HttpStatusCode.OK): Boolean? {
+            val engine = MockEngine { request ->
+                assertEquals("/auth/v1/settings", request.url.encodedPath)
+                respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
+            }
+            val http = HttpClient(engine) { install(ContentNegotiation) { json(BpJson) } }
+            return BpRemoteClient(http, "https://example.supabase.co", "test-key").signUpsOpen()
+        }
+        assertEquals(false, ask("""{"disable_signup":true,"external":{}}"""))
+        assertEquals(true, ask("""{"disable_signup":false}"""))
+        assertEquals(null, ask("{}"))
+        assertEquals(null, ask("{}", HttpStatusCode.InternalServerError))
+    }
 }

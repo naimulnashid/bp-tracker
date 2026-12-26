@@ -4,6 +4,12 @@ All notable changes to BP Tracker are recorded in this file.
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-26
+
+### Fixed
+
+- "Create account" is offered only while the Supabase project accepts new accounts. While it does not, the dashboard and the synced app say that accounts are by invitation, and a Google address without an account gets a clear message instead of a silent return.
+
 ### Added
 
 - A narrated tour of the app and the dashboard (1:42, with captions) on the public page and in the README.

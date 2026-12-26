@@ -28,7 +28,7 @@ import {
   resolvePatientBySegment,
 } from './routes';
 
-const APP_VERSION = 'dashboard-3.0.0';
+const APP_VERSION = 'dashboard-3.0.1';
 
 export type DataStatus = 'idle' | 'loading' | 'ready' | 'error' | 'unconfigured';
 

@@ -56,7 +56,7 @@ import { buildDemoMeasurements, DEMO_REFERENCE_DATE } from '@/lib/demo-data';
 import { formatBP, formatDateTime } from '@/lib/format';
 import { usePrefersDark } from '@/lib/use-prefers-dark';
 
-const APP_VERSION = '3.0.0';
+const APP_VERSION = '3.0.1';
 const GITHUB_REPO_URL = 'https://github.com/naimulnashid/bp-tracker';
 const GITHUB_RELEASES_URL = `${GITHUB_REPO_URL}/releases/latest`;
 
