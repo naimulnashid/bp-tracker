@@ -4,6 +4,7 @@
     <color name="onyx_canvas">#FFE6E6EA</color>
     <color name="onyx_surface">#FFFFFFFF</color>
     <color name="onyx_surface_hover">#FFECEFF4</color>
+    <color name="onyx_hover_fill">#1C16171A</color>
     <color name="onyx_surface_inset">#FFEEF0F3</color>
     <color name="onyx_popover">#FFFFFFFF</color>
     <color name="onyx_border">#FFE3E5EA</color>

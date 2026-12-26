@@ -9,6 +9,10 @@ All notable changes to BP Tracker are recorded in this file.
 - The project is under the MIT license, and the Geist font's own license is included.
 - Links to the public page show a preview picture, title and description.
 
+### Fixed
+
+- Dashboard loading screens match the pages they stand for, so nothing jumps when the readings arrive.
+
 ### Security
 
 - zod 4.6.7 (from 3.25), which checks every reading and API request: long inputs could exhaust memory in the old one.
