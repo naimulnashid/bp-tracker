@@ -62,6 +62,15 @@ describe('MeasurementSchema and legacy migration', () => {
     ).toBe(false);
   });
 
+  it('accepts every id Postgres does, not only the standard UUID versions', () => {
+    for (const id of [
+      '00000000-0000-0000-0000-000000000001',
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    ]) {
+      expect(AcceptInviteInputSchema.safeParse({ grantId: id }).success).toBe(true);
+    }
+  });
+
   it('validates BackupFileSchema envelope', () => {
     const ok = BackupFileSchema.safeParse({
       schemaVersion: 1,

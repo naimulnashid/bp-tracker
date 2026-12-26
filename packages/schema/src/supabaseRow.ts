@@ -2,8 +2,12 @@ import { z } from 'zod';
 import { type MedicineDose, type Symptom } from './enum-values';
 import { type Measurement } from './measurement';
 
-/** Shared UUID validator for API routes and sync payloads. */
-export const UuidSchema = z.string().uuid();
+/**
+ * Shared UUID validator for API routes and sync payloads. `guid`, not `uuid`:
+ * since zod 4 the latter refuses ids Postgres accepts, and a reading saved with
+ * one would no longer load.
+ */
+export const UuidSchema = z.guid();
 
 export const AcceptInviteInputSchema = z.object({
   grantId: UuidSchema,

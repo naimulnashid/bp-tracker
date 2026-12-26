@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { BP_LIMITS } from './enum-values';
 import { ArmUsedSchema, MedicineDoseSchema, SymptomSchema } from './enums';
+import { UuidSchema } from './supabaseRow';
 
 /** ISO-8601 timestamp string (e.g. "2026-07-09T08:30:00.000Z"). */
 const isoDateTime = z.string().datetime({ offset: true });
@@ -34,7 +35,7 @@ function migrateMedicineFields(value: unknown): unknown {
 export const MeasurementSchema = z.preprocess(
   migrateMedicineFields,
   z.object({
-    id: z.string().uuid(),
+    id: UuidSchema,
     datetime: isoDateTime,
     systolic: z.number().int(),
     diastolic: z.number().int(),
@@ -58,7 +59,7 @@ export type Measurement = z.infer<typeof MeasurementSchema>;
  */
 function vitalField(label: string, limits: { min: number; max: number }) {
   return z
-    .string({ required_error: `${label} is required` })
+    .string({ error: (issue) => (issue.input === undefined ? `${label} is required` : undefined) })
     .trim()
     .min(1, `${label} is required`)
     .regex(/^\d+$/, `${label} must be a whole number`)

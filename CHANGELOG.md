@@ -11,6 +11,7 @@ All notable changes to BP Tracker are recorded in this file.
 
 ### Security
 
+- zod 4.6.7 (from 3.25), which checks every reading and API request: long inputs could exhaust memory in the old one.
 - Next.js 16.4.6 (from 16.2.10), with the `sharp`, `postcss`, `semver`, `es-toolkit` and `baseline-browser-mapping` versions that close their published advisories.
 
 ## [3.0.1] - 2026-12-26
