@@ -1,5 +1,10 @@
 # <img src="apps/dashboard/app/icon.png" alt="BP Tracker app icon: rounded tile with pulse waveform" width="40" height="40" align="absmiddle"> BP Tracker
 
+[![CI](https://github.com/naimulnashid/bp-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/naimulnashid/bp-tracker/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/naimulnashid/bp-tracker)](https://github.com/naimulnashid/bp-tracker/releases/latest)
+[![MIT license](https://img.shields.io/github/license/naimulnashid/bp-tracker)](LICENSE)
+[![Website](https://img.shields.io/badge/website-live-0F766E)](https://bp-tracker-private.vercel.app/)
+
 An offline-first blood pressure tracking platform built for elderly users and family caregivers, pairing a native Kotlin Android app for daily recording with a clinical Next.js caregiver dashboard backed by Supabase. Measurements are classified against configurable WHO/ISH guideline thresholds (`140/90 mmHg`) and standard resting pulse ranges (`60–100 bpm`) for reference only, never as a diagnosis or medical advice.
 
 > **Latest Release:** [`v3.0.1`](https://github.com/naimulnashid/bp-tracker/releases/latest) — includes the signed offline Android APK (`minSdk 26` / Android 8.0+), the redesigned clinical Caregiver Dashboard, and the `bp_tracker` Supabase schema.
@@ -150,8 +155,9 @@ Run the dashboard locally:
 npm run dashboard
 ```
 
-## Security, Contributing & Support
+## Security, Contributing, License & Support
 
 - **Security:** See [SECURITY.md](SECURITY.md) for vulnerability reporting and security architecture.
 - **Contributing:** See [CONTRIBUTING.md](CONTRIBUTING.md).
+- **License:** [MIT](LICENSE). The Geist font in the Android app is © Vercel, under the [SIL Open Font License](apps/android/licenses/Geist-OFL.txt).
 - **Support:** Open an issue in this repository for bugs or feature requests.

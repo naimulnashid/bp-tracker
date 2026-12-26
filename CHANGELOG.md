@@ -6,6 +6,7 @@ All notable changes to BP Tracker are recorded in this file.
 
 ### Added
 
+- The project is under the MIT license, and the Geist font's own license is included.
 - Links to the public page show a preview picture, title and description.
 
 ## [3.0.1] - 2026-12-26

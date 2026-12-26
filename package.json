@@ -2,6 +2,7 @@
   "name": "bp-tracker",
   "private": true,
   "version": "0.1.0",
+  "license": "MIT",
   "description": "Blood Pressure Tracker & Analytics Platform: offline-first Android app (Kotlin/Compose) and Next.js caregiver dashboard.",
   "workspaces": [
     "apps/*",
