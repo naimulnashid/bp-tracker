@@ -48,6 +48,7 @@ import {
   type ChartReferenceLine,
   type ChartRow,
 } from '@/components/trend-line-chart';
+import { TourFilm } from '@/components/tour-film';
 import { Card, ChartLegend, ChipGroup, LABEL, StatTile } from '@/components/ui';
 import { useAuth } from '@/lib/auth-context';
 import { compareSeries } from '@/lib/compare';
@@ -326,6 +327,12 @@ export function PublicShowcase() {
 
             <nav className="flex items-center gap-1 overflow-x-auto" aria-label="Showcase sections">
               <a
+                href="#tour"
+                className="whitespace-nowrap rounded-control px-3 py-1.5 text-sm font-medium text-text-dim transition-colors hover:bg-surface-hover hover:text-text"
+              >
+                Tour
+              </a>
+              <a
                 href="#live-charts"
                 className="whitespace-nowrap rounded-control px-3 py-1.5 text-sm font-medium text-text-dim transition-colors hover:bg-surface-hover hover:text-text"
               >
@@ -446,6 +453,17 @@ export function PublicShowcase() {
               sub={`${tir30.hypertensivePct}% hypertensive · ${tir30.hypotensionPct}% low`}
             />
           </div>
+        </section>
+
+        <section id="tour" className="border-t border-border py-16">
+          <div className="mb-7">
+            <h2 className="onyx-h1 text-text">See it in under two minutes</h2>
+            <p className="mt-2 text-base text-text-dim">
+              Every name and reading shown is invented. Sync and sharing need your own Supabase
+              project; the APK on GitHub works offline only.
+            </p>
+          </div>
+          <TourFilm />
         </section>
 
         {/* Live interactive caregiver dashboard views */}

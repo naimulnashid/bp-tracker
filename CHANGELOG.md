@@ -4,6 +4,10 @@ All notable changes to BP Tracker are recorded in this file.
 
 ## [Unreleased]
 
+### Added
+
+- A narrated tour of the app and the dashboard (1:42, with captions) on the public page and in the README.
+
 ## [3.0.0] - 2026-12-26
 
 ### Changed

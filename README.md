@@ -4,9 +4,13 @@ An offline-first blood pressure tracking platform built for elderly users and fa
 
 > **Latest Release:** [`v3.0.0`](https://github.com/naimulnashid/bp-tracker/releases/latest) — includes the signed offline Android APK (`minSdk 26` / Android 8.0+), the redesigned clinical Caregiver Dashboard, and the `bp_tracker` Supabase schema.
 
-## Android App Screenshots
+## Tour and Screenshots
 
-Captured on a Pixel 9 emulator with demo data. Screenshots automatically adapt to GitHub's Light and Dark theme.
+[![Watch the tour: a phone call between her home and your city, "How was it today?", "It was fine.", under a play button](docs/tour.webp)](https://bp-tracker-private.vercel.app/#tour)
+
+**[Watch the tour](https://bp-tracker-private.vercel.app/#tour)** (1:42, narrated, with captions). Every name and reading in it is invented. Sync and sharing need your own Supabase project; the APK on GitHub works offline only.
+
+The Android app, captured on a Pixel 9 emulator with demo data. Screenshots automatically adapt to GitHub's Light and Dark theme.
 
 <table>
   <tr>
