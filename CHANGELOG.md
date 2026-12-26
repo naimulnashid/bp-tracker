@@ -9,6 +9,10 @@ All notable changes to BP Tracker are recorded in this file.
 - The project is under the MIT license, and the Geist font's own license is included.
 - Links to the public page show a preview picture, title and description.
 
+### Security
+
+- Next.js 16.4.6 (from 16.2.10), with the `sharp`, `postcss`, `semver`, `es-toolkit` and `baseline-browser-mapping` versions that close their published advisories.
+
 ## [3.0.1] - 2026-12-26
 
 ### Fixed
