@@ -1,5 +1,3 @@
-import { z } from 'zod';
-
 /**
  * Caregiver access model (cloud-only). A grant row means "this caregiver may
  * see this patient's readings". Patients create grants from the mobile app
@@ -9,23 +7,6 @@ import { z } from 'zod';
  * These types mirror the Supabase `caregiver_grants` table. Grants are never
  * stored in local SQLite — they only exist in the cloud.
  */
-
-/** Longest caregiver email we accept (defensive; matches typical limits). */
-const CAREGIVER_EMAIL_MAX = 254;
-
-/**
- * The single source of truth for validating a caregiver's email. Trims
- * surrounding whitespace and lower-cases so matching is case-insensitive and
- * stable (Google emails are stable). Used by the mobile "Add caregiver" form
- * and anywhere an invited address is parsed.
- */
-export const CaregiverEmailSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .min(1, 'Enter an email address')
-  .max(CAREGIVER_EMAIL_MAX, 'That email is too long')
-  .email('Enter a valid email address');
 
 export type GrantStatus = 'pending' | 'accepted' | 'revoked';
 

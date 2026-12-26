@@ -32,17 +32,6 @@ export interface CaregiverData {
 
 export type MeasurementRow = SupabaseMeasurementRow;
 
-/** A grant row (subset) as read from `bp_tracker.caregiver_grants`. */
-export interface GrantRow {
-  patient_id: string;
-  status: string;
-}
-
-/** Unique patient ids from a set of grant rows (pure; used to scope reads). */
-export function patientIdsFromGrants(rows: GrantRow[]): string[] {
-  return Array.from(new Set(rows.map((r) => r.patient_id)));
-}
-
 export function rowToMeasurement(row: MeasurementRow): Measurement {
   return supabaseRowToMeasurement(row);
 }
