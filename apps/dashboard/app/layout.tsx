@@ -10,7 +10,20 @@ const geist = Geist({ subsets: ['latin'], variable: '--font-geist' });
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : 'http://localhost:3000',
+  ),
   title: 'BP Tracker',
+  openGraph: {
+    title: 'BP Tracker: blood pressure tracking for elderly parents and their family',
+    description:
+      'An offline Android app for daily readings, and a dashboard for the family who look after them.',
+    siteName: 'BP Tracker',
+    type: 'website',
+  },
+  twitter: { card: 'summary_large_image' },
   description:
     'Native Kotlin Android app and caregiver dashboard for offline-first blood pressure tracking, WHO/ISH reference categories, and printable doctor reports.',
 };

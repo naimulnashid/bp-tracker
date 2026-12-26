@@ -4,6 +4,10 @@ All notable changes to BP Tracker are recorded in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Links to the public page show a preview picture, title and description.
+
 ## [3.0.1] - 2026-12-26
 
 ### Fixed
