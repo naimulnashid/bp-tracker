@@ -11,6 +11,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.bptracker.app.ui.BpApp
 import com.bptracker.app.ui.BpViewModel
+import com.bptracker.app.data.remote.CLOUD_SYNC_AVAILABLE
 import io.github.jan.supabase.auth.handleDeeplinks
 
 class MainActivity : ComponentActivity() {
@@ -53,7 +54,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleAuthDeeplink(intent: Intent?) {
-        if (intent?.data == null) return
+        if (!CLOUD_SYNC_AVAILABLE || intent?.data == null) return
         runCatching {
             appContainer.supabase.handleDeeplinks(intent)
         }

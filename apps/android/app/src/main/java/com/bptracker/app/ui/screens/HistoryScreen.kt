@@ -64,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bptracker.app.data.remote.CLOUD_SYNC_AVAILABLE
 import com.bptracker.app.domain.ArmUsed
 import com.bptracker.app.domain.BP_CATEGORIES
 import com.bptracker.app.domain.BpCategoryId
@@ -570,7 +571,7 @@ fun HistoryScreen(
     pendingDeleteId?.let { id ->
         AppConfirmDialog(
             title = "Delete this reading?",
-            message = "The reading will be removed from this phone and synced accounts.",
+            message = if (CLOUD_SYNC_AVAILABLE) "The reading will be removed from this phone and synced accounts." else "The reading will be removed from this phone.",
             confirmLabel = "Delete",
             destructive = true,
             onConfirm = {
@@ -585,7 +586,7 @@ fun HistoryScreen(
         val count = selectedIds.size
         AppConfirmDialog(
             title = "Delete $count reading${if (count == 1) "" else "s"}?",
-            message = "Selected readings will be removed from this phone and synced accounts.",
+            message = if (CLOUD_SYNC_AVAILABLE) "Selected readings will be removed from this phone and synced accounts." else "Selected readings will be removed from this phone.",
             confirmLabel = "Delete",
             destructive = true,
             onConfirm = {

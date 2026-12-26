@@ -26,7 +26,7 @@ val signingProps: Properties? = run {
     }
 }
 
-val appVersionName = "2.2.1"
+val appVersionName = "3.0.0"
 val appSlug = "bp-tracker"
 
 base {
@@ -63,14 +63,19 @@ abstract class RenameReleaseApkTask : DefaultTask() {
     }
 }
 
-val renameReleaseApk = tasks.register<RenameReleaseApkTask>("renameReleaseApk") {
-    apkDir.set(layout.buildDirectory.dir("outputs/apk/release"))
-    sourceName.set("$appSlug-$appVersionName-release.apk")
-    targetName.set("$appSlug-$appVersionName.apk")
-}
-
-tasks.matching { it.name == "assembleRelease" }.configureEach {
-    finalizedBy(renameReleaseApk)
+// release signs in to the database named in local.properties:
+// bp-tracker-<version>.apk, never published. offline is the one the public gets:
+// bp-tracker-offline-<version>.apk.
+for ((buildType, targetSlug) in mapOf("release" to appSlug, "offline" to "$appSlug-offline")) {
+    val taskSuffix = buildType.replaceFirstChar { it.uppercase() }
+    val renameApk = tasks.register<RenameReleaseApkTask>("rename${taskSuffix}Apk") {
+        apkDir.set(layout.buildDirectory.dir("outputs/apk/$buildType"))
+        sourceName.set("$appSlug-$appVersionName-$buildType.apk")
+        targetName.set("$targetSlug-$appVersionName.apk")
+    }
+    tasks.matching { it.name == "assemble$taskSuffix" }.configureEach {
+        finalizedBy(renameApk)
+    }
 }
 
 android {
@@ -81,7 +86,7 @@ android {
         applicationId = "com.bptracker.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 6
+        versionCode = 7
         versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -115,6 +120,14 @@ android {
             if (signingProps != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
+        }
+        create("offline") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            // Must never carry anybody's database address, whatever
+            // local.properties holds.
+            buildConfigField("String", "SUPABASE_URL", "\"\"")
+            buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"\"")
         }
     }
 

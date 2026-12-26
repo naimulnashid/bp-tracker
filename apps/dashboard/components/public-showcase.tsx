@@ -55,7 +55,7 @@ import { buildDemoMeasurements, DEMO_REFERENCE_DATE } from '@/lib/demo-data';
 import { formatBP, formatDateTime } from '@/lib/format';
 import { usePrefersDark } from '@/lib/use-prefers-dark';
 
-const APP_VERSION = '2.2.1';
+const APP_VERSION = '3.0.0';
 const GITHUB_REPO_URL = 'https://github.com/naimulnashid/bp-tracker';
 const GITHUB_RELEASES_URL = `${GITHUB_REPO_URL}/releases/latest`;
 
@@ -113,7 +113,8 @@ const ANDROID_SCREENSHOTS = [
     darkSrc: '/screenshots/android-settings.png',
     lightSrc: '/screenshots/android-settings-light.png',
     title: 'Settings',
-    caption: 'Cloud sync, Dark/Light theme, Normal/Large text size, and haptics.',
+    caption:
+      'Dark/Light theme, Normal/Large text size, haptics, and cloud sync with your own Supabase project.',
   },
 ] as const;
 
@@ -144,8 +145,8 @@ const ANDROID_HIGHLIGHTS = [
     Icon: Smartphone,
   },
   {
-    title: 'Daily reminders & background sync',
-    body: 'Optional daily measurement reminder with boot rescheduling, Keystore-encrypted Supabase session, and automatic WorkManager cloud sync.',
+    title: 'Daily reminders & optional sync',
+    body: 'Optional daily measurement reminder with boot rescheduling, and automatic cloud sync when you build the app with your own Supabase project.',
     Icon: Bell,
   },
 ];
@@ -186,11 +187,11 @@ const FEATURES = [
 const FAQS = [
   {
     q: 'Does the Android app work without internet?',
-    a: 'Yes. Logging, browsing, search, calendar, trends, and JSON/CSV exports all run completely offline against the local Room database. Internet is only needed for cloud sync and the caregiver dashboard.',
+    a: 'Yes. Logging, browsing, search, calendar, trends, and JSON/CSV exports all run completely offline against the local Room database. The APK on GitHub has no internet permission at all. Cloud sync and the caregiver dashboard need your own Supabase project.',
   },
   {
     q: 'How do I install the Android app?',
-    a: 'Download the signed release APK from the GitHub Releases page (Android 8.0 / API 26 or newer) or build it directly from apps/android with Gradle.',
+    a: 'Download the signed offline APK from the GitHub Releases page (Android 8.0 / API 26 or newer). For cloud sync and family sharing, build it from apps/android with your own Supabase project.',
   },
   {
     q: 'Can I sign in without Google?',
@@ -663,7 +664,7 @@ export function PublicShowcase() {
                 rel="noreferrer"
                 className="btn btn--primary"
               >
-                <Download size={16} aria-hidden /> Download signed APK
+                <Download size={16} aria-hidden /> Download offline APK
               </a>
               <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer" className="btn">
                 <GitHubIcon size={15} /> Source code
@@ -803,7 +804,7 @@ export function PublicShowcase() {
                     />
                     <span>
                       <strong className="text-text">Android device:</strong> Android 8.0 (API 26) or
-                      newer to install the signed APK.
+                      newer. The APK on GitHub works offline only.
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5">
@@ -835,7 +836,7 @@ export function PublicShowcase() {
                     />
                     <span>
                       <strong className="text-text">Cloud sync (optional):</strong> A free Supabase
-                      project with Email or Google Auth enabled.
+                      project with Email or Google Auth enabled, and an APK you build with it.
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5">

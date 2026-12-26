@@ -77,6 +77,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.bptracker.app.data.remote.CLOUD_SYNC_AVAILABLE
 import com.bptracker.app.domain.Measurement
 import com.bptracker.app.domain.MedicineDose
 import com.bptracker.app.ui.components.AvatarImage
@@ -237,17 +238,19 @@ fun BpApp(viewModel: BpViewModel) {
                                         )
                                     }
                                     // Account picture / switcher button at top right
-                                    IconButton(
-                                        onClick = { showAccountSheet = true },
-                                        modifier = Modifier.defaultMinSize(minWidth = 52.dp, minHeight = MinTouchTarget),
-                                    ) {
-                                        AvatarImage(
-                                            avatarUrl = gate.avatarUrl,
-                                            displayName = gate.displayName,
-                                            email = gate.email,
-                                            signedIn = gate.signedIn,
-                                            size = 32.dp,
-                                        )
+                                    if (CLOUD_SYNC_AVAILABLE) {
+                                        IconButton(
+                                            onClick = { showAccountSheet = true },
+                                            modifier = Modifier.defaultMinSize(minWidth = 52.dp, minHeight = MinTouchTarget),
+                                        ) {
+                                            AvatarImage(
+                                                avatarUrl = gate.avatarUrl,
+                                                displayName = gate.displayName,
+                                                email = gate.email,
+                                                signedIn = gate.signedIn,
+                                                size = 32.dp,
+                                            )
+                                        }
                                     }
                                 },
                                 colors = TopAppBarDefaults.topAppBarColors(

@@ -4,6 +4,13 @@ All notable changes to BP Tracker are recorded in this file.
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-26
+
+### Changed
+
+- The APK on GitHub is now offline only (`bp-tracker-offline-3.0.0.apk`, `versionCode 7`): no sign-in, no database, and no internet permission. Readings already on the phone stay there. For cloud sync and family sharing, build the app with your own Supabase project (`assembleRelease`).
+- In the offline app, the account button, the Account & Sync card and the sign-in prompts are gone, and Home points to the backup file in Settings instead.
+
 ### Security
 
 - Accepting a caregiver invitation can change only its status and who accepted it. An invited account could previously rewrite which patient the invitation was for and read that patient's readings, if it knew their internal ID. If you run your own database, apply `supabase/migrations/20261226000001_lock_caregiver_grant_columns.sql`.

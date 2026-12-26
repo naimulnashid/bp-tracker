@@ -2,7 +2,7 @@
 
 An offline-first blood pressure tracking platform built for elderly users and family caregivers, pairing a native Kotlin Android app for daily recording with a clinical Next.js caregiver dashboard backed by Supabase. Measurements are classified against configurable WHO/ISH guideline thresholds (`140/90 mmHg`) and standard resting pulse ranges (`60–100 bpm`) for reference only, never as a diagnosis or medical advice.
 
-> **Latest Release:** [`v2.2.1`](https://github.com/naimulnashid/bp-tracker/releases/latest) — includes the signed Android release APK (`minSdk 26` / Android 8.0+), the redesigned clinical Caregiver Dashboard, and the `bp_tracker` Supabase schema.
+> **Latest Release:** [`v3.0.0`](https://github.com/naimulnashid/bp-tracker/releases/latest) — includes the signed offline Android APK (`minSdk 26` / Android 8.0+), the redesigned clinical Caregiver Dashboard, and the `bp_tracker` Supabase schema.
 
 ## Android App Screenshots
 
@@ -47,12 +47,13 @@ Captured on a Pixel 9 emulator with demo data. Screenshots automatically adapt t
 
 ## Features
 
-### Native Android App (`apps/android` — v2.2.1)
+### Native Android App (`apps/android` — v3.0.0)
 
 - **Offline-first Room database:** Log, browse, search, filter, and export readings with zero internet required.
 - **Elderly-first accessibility:** 60dp touch targets, Normal/Large text scaling respecting OS font size, worded dates, and WCAG AA high-contrast category badges.
 - **Rich clinical context:** Record systolic, diastolic, pulse, arm used, medication dose (`Full`, `Half`, `None`) + medicine name, symptoms, and notes.
-- **Secure sync & backups:** Email + Password and Google sign-in, Android Keystore-encrypted sessions, WorkManager background sync, daily reminders, and formula-safe JSON/CSV backup & restore.
+- **Daily reminders and backups:** A reminder at the time you pick, and formula-safe JSON/CSV backup & restore.
+- **Secure sync (when you build it with your own Supabase project):** Email + Password and Google sign-in, Android Keystore-encrypted sessions, WorkManager background sync, and caregiver invites.
 
 ### Clinical Caregiver Dashboard (`apps/dashboard`)
 
@@ -80,7 +81,9 @@ Captured on a Pixel 9 emulator with demo data. Screenshots automatically adapt t
 
 ### Download Android APK
 
-Download the signed release APK directly from [GitHub Releases](https://github.com/naimulnashid/bp-tracker/releases/latest) (requires Android 8.0 / API 26 or newer).
+Download `bp-tracker-offline-<version>.apk` from [GitHub Releases](https://github.com/naimulnashid/bp-tracker/releases/latest) (requires Android 8.0 / API 26 or newer). It keeps every reading on the phone: it has no sign-in and no internet permission.
+
+For cloud sync and family sharing, set up your own Supabase project and build the app with it, as described below.
 
 ### Prerequisites (Local Development)
 
@@ -134,6 +137,8 @@ $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 Set-Location apps\android
 .\gradlew.bat testDebugUnitTest assembleRelease
 ```
+
+This APK signs in to the Supabase project in `local.properties`. `assembleOffline` builds the one without a database, whatever `local.properties` holds.
 
 Run the dashboard locally:
 

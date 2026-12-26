@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.bptracker.app.data.remote.CLOUD_SYNC_AVAILABLE
 import com.bptracker.app.domain.BpCategoryMeta
 import com.bptracker.app.domain.DateFormatting
 import com.bptracker.app.domain.Measurement
@@ -261,7 +262,7 @@ fun CalendarScreen(
     pendingDeleteId?.let { id ->
         AppConfirmDialog(
             title = "Delete this reading?",
-            message = "The reading will be removed from this phone and synced accounts.",
+            message = if (CLOUD_SYNC_AVAILABLE) "The reading will be removed from this phone and synced accounts." else "The reading will be removed from this phone.",
             confirmLabel = "Delete",
             destructive = true,
             onConfirm = {

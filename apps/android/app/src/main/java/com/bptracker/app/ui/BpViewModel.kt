@@ -11,6 +11,7 @@ import com.bptracker.app.AppContainer
 import com.bptracker.app.BuildConfig
 import com.bptracker.app.data.local.AppPreferences
 import com.bptracker.app.data.local.MeasurementEntity
+import com.bptracker.app.data.remote.CLOUD_SYNC_AVAILABLE
 import com.bptracker.app.data.sync.SyncUiState
 import com.bptracker.app.domain.BackupCodec
 import com.bptracker.app.domain.CaregiverGrant
@@ -156,6 +157,10 @@ class BpViewModel(
     }
 
     private fun observeAuthStatus() {
+        if (!CLOUD_SYNC_AVAILABLE) {
+            continueOffline()
+            return
+        }
         viewModelScope.launch {
             container.supabase.auth.sessionStatus.collect { status ->
                 when (status) {

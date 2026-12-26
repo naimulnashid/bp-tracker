@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bptracker.app.data.remote.CLOUD_SYNC_AVAILABLE
 import com.bptracker.app.data.local.AppPreferences
 import com.bptracker.app.domain.DateFormatting
 import com.bptracker.app.domain.Measurement
@@ -562,7 +563,11 @@ fun HomeScreen(
                             color = Onyx.colors.text,
                         )
                         Text(
-                            text = "Tap to sign in for cloud backup and family sharing.",
+                            text = if (CLOUD_SYNC_AVAILABLE) {
+                                "Tap to sign in for cloud backup and family sharing."
+                            } else {
+                                "Tap to save a backup file from Settings."
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = Onyx.colors.textDim,
                         )

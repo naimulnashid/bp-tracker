@@ -34,6 +34,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.time.Instant
 
+/** False in the public build, which has no database: every reading stays on the phone. */
+val CLOUD_SYNC_AVAILABLE: Boolean =
+    BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_PUBLISHABLE_KEY.isNotBlank()
+
 const val BP_SCHEMA = "bp_tracker"
 private const val PUSH_BATCH_SIZE = 200
 private const val PULL_PAGE_SIZE = 500
@@ -52,8 +56,8 @@ fun createBpSupabaseClient(sessionManager: SessionManager): SupabaseClient {
             flowType = FlowType.PKCE
             scheme = "bptracker"
             host = "auth-callback"
-            alwaysAutoRefresh = true
-            autoLoadFromStorage = true
+            alwaysAutoRefresh = CLOUD_SYNC_AVAILABLE
+            autoLoadFromStorage = CLOUD_SYNC_AVAILABLE
         }
     }
 }

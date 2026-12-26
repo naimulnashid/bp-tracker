@@ -149,6 +149,7 @@ class SyncEngine(
 
     /** Schedule a coalesced background sync via WorkManager (debounced by 2s). */
     fun enqueueBackgroundSync() {
+        if (!remote.isConfigured) return
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()

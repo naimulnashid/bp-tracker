@@ -90,6 +90,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.bptracker.app.BuildConfig
+import com.bptracker.app.data.remote.CLOUD_SYNC_AVAILABLE
 import com.bptracker.app.data.local.AppPreferences
 import com.bptracker.app.data.sync.SyncUiState
 import com.bptracker.app.domain.CaregiverGrant
@@ -184,128 +185,130 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // 1. Account & Sync
-        OnyxCard {
-            SectionTitle(icon = Icons.Rounded.Person, title = "Account & Sync")
-            Spacer(Modifier.height(14.dp))
-            if (authState.signedIn) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    AvatarImage(
-                        avatarUrl = authState.avatarUrl,
-                        displayName = authState.displayName,
-                        email = authState.email,
-                        signedIn = true,
-                        size = 48.dp,
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        if (!authState.displayName.isNullOrBlank()) {
-                            Text(
-                                text = authState.displayName,
-                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                                color = Onyx.colors.text,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        if (!authState.email.isNullOrBlank()) {
-                            Text(
-                                text = authState.email,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Onyx.colors.textDim,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                    val statusDot = when {
-                        syncState.lastError != null -> Onyx.colors.danger
-                        syncState.syncing -> Onyx.colors.accentBright
-                        else -> Onyx.colors.success
-                    }
+        if (CLOUD_SYNC_AVAILABLE) {
+            OnyxCard {
+                SectionTitle(icon = Icons.Rounded.Person, title = "Account & Sync")
+                Spacer(Modifier.height(14.dp))
+                if (authState.signedIn) {
                     Row(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(Onyx.colors.surfaceHover)
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(statusDot))
+                        AvatarImage(
+                            avatarUrl = authState.avatarUrl,
+                            displayName = authState.displayName,
+                            email = authState.email,
+                            signedIn = true,
+                            size = 48.dp,
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            if (!authState.displayName.isNullOrBlank()) {
+                                Text(
+                                    text = authState.displayName,
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                                    color = Onyx.colors.text,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (!authState.email.isNullOrBlank()) {
+                                Text(
+                                    text = authState.email,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Onyx.colors.textDim,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        val statusDot = when {
+                            syncState.lastError != null -> Onyx.colors.danger
+                            syncState.syncing -> Onyx.colors.accentBright
+                            else -> Onyx.colors.success
+                        }
+                        Row(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(Onyx.colors.surfaceHover)
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Box(Modifier.size(8.dp).clip(CircleShape).background(statusDot))
+                            Text(
+                                text = when {
+                                    syncState.syncing -> "Syncing"
+                                    syncState.lastError != null -> "Error"
+                                    else -> "Synced"
+                                },
+                                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp),
+                                color = Onyx.colors.text,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    val lastSyncedLabel = remember(preferences.lastSyncedAtIso) {
+                        preferences.lastSyncedAtIso?.let { iso ->
+                            runCatching {
+                                val ms = DateFormatting.parseIsoTimestampMs(iso)
+                                "${DateFormatting.formatCardDayLabel(ms)} · ${DateFormatting.formatTime24(ms)}"
+                            }.getOrNull()
+                        } ?: "Not synced yet"
+                    }
+                    Text(
+                        text = if (syncState.syncing) "Syncing readings..." else "Last synced: $lastSyncedLabel",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                        color = if (syncState.lastError != null) Onyx.colors.danger else Onyx.colors.textDim,
+                    )
+                    if (syncState.lastError != null && !syncState.syncing) {
+                        Spacer(Modifier.height(4.dp))
                         Text(
-                            text = when {
-                                syncState.syncing -> "Syncing"
-                                syncState.lastError != null -> "Error"
-                                else -> "Synced"
-                            },
-                            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp),
-                            color = Onyx.colors.text,
+                            text = syncState.lastError,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Onyx.colors.danger,
                         )
                     }
-                }
-                Spacer(Modifier.height(10.dp))
-                val lastSyncedLabel = remember(preferences.lastSyncedAtIso) {
-                    preferences.lastSyncedAtIso?.let { iso ->
-                        runCatching {
-                            val ms = DateFormatting.parseIsoTimestampMs(iso)
-                            "${DateFormatting.formatCardDayLabel(ms)} · ${DateFormatting.formatTime24(ms)}"
-                        }.getOrNull()
-                    } ?: "Not synced yet"
-                }
-                Text(
-                    text = if (syncState.syncing) "Syncing readings..." else "Last synced: $lastSyncedLabel",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                    color = if (syncState.lastError != null) Onyx.colors.danger else Onyx.colors.textDim,
-                )
-                if (syncState.lastError != null && !syncState.syncing) {
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(12.dp))
+                    PrimaryActionButton(
+                        text = if (syncState.syncing) "Syncing..." else "Sync now",
+                        icon = Icons.Rounded.Sync,
+                        enabled = !syncState.syncing,
+                        hapticsEnabled = preferences.hapticsEnabled,
+                        onClick = onSyncNow,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    SecondaryActionButton(
+                        text = "Switch or add account",
+                        icon = Icons.Rounded.SwitchAccount,
+                        onClick = onOpenAccountSwitcher,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    SecondaryActionButton(
+                        text = "Sign out",
+                        icon = Icons.AutoMirrored.Rounded.Logout,
+                        onClick = { confirmSignOut = true },
+                    )
+                } else {
                     Text(
-                        text = syncState.lastError,
+                        text = "Not signed in. Readings are stored only on this phone.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Onyx.colors.danger,
+                        color = Onyx.colors.textDim,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    PrimaryActionButton(
+                        text = "Continue with Google",
+                        icon = Icons.Rounded.AccountCircle,
+                        hapticsEnabled = preferences.hapticsEnabled,
+                        onClick = onSignInWithGoogle,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    SecondaryActionButton(
+                        text = "Sign in with email",
+                        icon = Icons.AutoMirrored.Rounded.Login,
+                        onClick = onOpenEmailSignIn,
                     )
                 }
-                Spacer(Modifier.height(12.dp))
-                PrimaryActionButton(
-                    text = if (syncState.syncing) "Syncing..." else "Sync now",
-                    icon = Icons.Rounded.Sync,
-                    enabled = !syncState.syncing,
-                    hapticsEnabled = preferences.hapticsEnabled,
-                    onClick = onSyncNow,
-                )
-                Spacer(Modifier.height(10.dp))
-                SecondaryActionButton(
-                    text = "Switch or add account",
-                    icon = Icons.Rounded.SwitchAccount,
-                    onClick = onOpenAccountSwitcher,
-                )
-                Spacer(Modifier.height(10.dp))
-                SecondaryActionButton(
-                    text = "Sign out",
-                    icon = Icons.AutoMirrored.Rounded.Logout,
-                    onClick = { confirmSignOut = true },
-                )
-            } else {
-                Text(
-                    text = "Not signed in. Readings are stored only on this phone.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Onyx.colors.textDim,
-                )
-                Spacer(Modifier.height(12.dp))
-                PrimaryActionButton(
-                    text = "Continue with Google",
-                    icon = Icons.Rounded.AccountCircle,
-                    hapticsEnabled = preferences.hapticsEnabled,
-                    onClick = onSignInWithGoogle,
-                )
-                Spacer(Modifier.height(10.dp))
-                SecondaryActionButton(
-                    text = "Sign in with email",
-                    icon = Icons.AutoMirrored.Rounded.Login,
-                    onClick = onOpenEmailSignIn,
-                )
             }
         }
 
@@ -661,7 +664,11 @@ fun SettingsScreen(
     if (confirmDeleteAll) {
         AppConfirmDialog(
             title = "Delete all readings?",
-            message = "This removes all $readingCount readings from this phone and syncs the deletion to your account.",
+            message = if (CLOUD_SYNC_AVAILABLE) {
+                "This removes all $readingCount readings from this phone and syncs the deletion to your account."
+            } else {
+                "This removes all $readingCount readings from this phone."
+            },
             confirmLabel = "Delete all",
             destructive = true,
             onConfirm = {
