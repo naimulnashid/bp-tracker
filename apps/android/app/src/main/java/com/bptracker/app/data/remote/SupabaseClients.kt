@@ -132,7 +132,26 @@ class BpRemoteClient(
     val isConfigured: Boolean
         get() = supabaseUrl.startsWith("https://") && apiKey.isNotBlank() && !supabaseUrl.contains("unconfigured")
 
-    suspend fun upsertProfile(accessToken: String, userId: String, email: String, displayName: String) {
+    private var lastSyncedProfile: ProfileUpsertDto? = null
+
+    /**
+     * Writes the profile once per process, then again only when it changes. The
+     * profile rarely moves, but every sync pass asks for it to be written.
+     */
+    suspend fun upsertProfileIfChanged(accessToken: String, userId: String, email: String, displayName: String) {
+        val profile = profileDto(userId, email, displayName)
+        if (profile == lastSyncedProfile) return
+        upsertProfile(accessToken, profile)
+        lastSyncedProfile = profile
+    }
+
+    private fun profileDto(userId: String, email: String, displayName: String) = ProfileUpsertDto(
+        id = userId,
+        displayName = displayName.trim().take(120),
+        email = email.trim().lowercase(),
+    )
+
+    private suspend fun upsertProfile(accessToken: String, profile: ProfileUpsertDto) {
         val resp = http.post("$restBase/profiles") {
             header("apikey", apiKey)
             header(HttpHeaders.Authorization, "Bearer $accessToken")
@@ -141,13 +160,7 @@ class BpRemoteClient(
             header("Prefer", "resolution=merge-duplicates,return=minimal")
             parameter("on_conflict", "id")
             contentType(ContentType.Application.Json)
-            setBody(
-                ProfileUpsertDto(
-                    id = userId,
-                    displayName = displayName.trim().take(120),
-                    email = email.trim().lowercase(),
-                ),
-            )
+            setBody(profile)
         }
         if (!resp.status.isSuccess()) {
             throw RemoteApiException(resp.status.value, "Profile sync failed (${resp.status.value})")

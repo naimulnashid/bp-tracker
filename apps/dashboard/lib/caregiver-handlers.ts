@@ -25,7 +25,7 @@ import {
 } from './caregiver-server';
 
 const MEASUREMENT_COLUMNS =
-  'id, user_id, datetime, systolic, diastolic, pulse, arm_used, medicine_dose, medicine_name, symptoms, notes, created_at, updated_at, server_updated_at';
+  'id, user_id, datetime, systolic, diastolic, pulse, arm_used, medicine_dose, medicine_name, symptoms, notes, created_at, updated_at';
 
 const FETCH_PAGE_SIZE = 500;
 
@@ -128,14 +128,18 @@ export async function handleCaregiverDataGet(
 
   try {
     const client = d.createUserClient(env, caregiver.token);
-    await d.syncProfile(client, caregiver);
 
-    // Scoped strictly to accepted grants bound to this caregiver's user ID.
-    const { data: grantRows, error: grantsErr } = await client
-      .from('caregiver_grants')
-      .select('patient_id')
-      .eq('caregiver_user_id', caregiver.userId)
-      .eq('status', 'accepted');
+    // Grants never depend on the caller's own profile row, so both run at once.
+    // The profile is still written before `profiles` is read below.
+    const [{ data: grantRows, error: grantsErr }] = await Promise.all([
+      // Scoped strictly to accepted grants bound to this caregiver's user ID.
+      client
+        .from('caregiver_grants')
+        .select('patient_id')
+        .eq('caregiver_user_id', caregiver.userId)
+        .eq('status', 'accepted'),
+      d.syncProfile(client, caregiver),
+    ]);
     if (grantsErr) throw grantsErr;
 
     const grantedIds = ((grantRows ?? []) as { patient_id: string }[]).map((r) => r.patient_id);
@@ -211,8 +215,9 @@ export async function handleCaregiverInvitesGet(
   if (caregiver instanceof Response) return caregiver;
 
   try {
+    // The dashboard always loads caregiver-data alongside this route, and that
+    // route syncs the caller's profile, so a second write here is redundant.
     const client = d.createUserClient(env, caregiver.token);
-    await d.syncProfile(client, caregiver);
 
     const { data: grants, error } = await client
       .from('caregiver_grants')

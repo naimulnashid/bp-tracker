@@ -79,6 +79,25 @@ class RemoteClientTest {
     }
 
     @Test
+    fun upsertProfileIfChanged_writesOnceUntilProfileChangesAndRetriesAfterFailure() = runTest {
+        var postCount = 0
+        val engine = MockEngine {
+            postCount += 1
+            respond("", if (postCount == 1) HttpStatusCode.InternalServerError else HttpStatusCode.Created)
+        }
+        val http = HttpClient(engine) { install(ContentNegotiation) { json(BpJson) } }
+        val client = BpRemoteClient(http, "https://example.supabase.co", "test-key")
+
+        assertTrue(runCatching { client.upsertProfileIfChanged("jwt", "u1", "a@example.com", "A") }.isFailure)
+        client.upsertProfileIfChanged("jwt", "u1", "a@example.com", "A")
+        client.upsertProfileIfChanged("jwt", "u1", "a@example.com", "A")
+        assertEquals(2, postCount) // failed write retried, repeat skipped
+        client.upsertProfileIfChanged("jwt", "u1", "a@example.com", "B")
+        client.upsertProfileIfChanged("jwt", "u2", "a@example.com", "B")
+        assertEquals(4, postCount)
+    }
+
+    @Test
     fun pushMeasurements_batchesInChunksOf200() = runTest {
         var postCount = 0
         val engine = MockEngine { request ->

@@ -27,6 +27,9 @@ interface MeasurementDao {
     @Query("SELECT * FROM measurements WHERE deleted_at_ms IS NULL ORDER BY datetime_ms DESC, id DESC")
     suspend fun listAllActive(): List<MeasurementEntity>
 
+    @Query("SELECT EXISTS(SELECT 1 FROM measurements WHERE deleted_at_ms IS NULL)")
+    suspend fun hasActive(): Boolean
+
     @Query("SELECT * FROM measurements WHERE id = :id AND deleted_at_ms IS NULL LIMIT 1")
     suspend fun getActiveById(id: String): MeasurementEntity?
 

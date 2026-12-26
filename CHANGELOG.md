@@ -4,6 +4,21 @@ All notable changes to BP Tracker are recorded in this file.
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-26
+
+### Changed
+
+- Caregiver Dashboard API functions run in Singapore (`sin1`), next to the Supabase database, instead of Washington DC.
+- Caregiver Dashboard loads readings and pending invites in parallel, no longer rewrites the caregiver's profile on the invites request, and no longer fetches the unused `server_updated_at` column.
+- Searching and sorting `/measurements` updates the URL in the browser without a server request, and the yearly heatmap formats its day labels once instead of on every hover.
+- Zod no longer ships in the dashboard's browser bundle (`@bp-tracker/schema` keeps labels and enum values in Zod-free modules).
+- Android (`v2.2.1` / `versionCode 6`) writes the cloud profile only when it changes, and decodes readings and saved accounts off the main thread.
+- Recompressed screenshots, social preview, and dashboard icon losslessly (26% smaller).
+
+### Fixed
+
+- The public page, README, and dashboard JSON exports show the current version instead of v2.1.0.
+
 ## [2.2.0] - 2026-12-23
 
 ### Added

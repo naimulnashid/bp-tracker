@@ -12,7 +12,7 @@ import {
   medicineWasTaken,
   type Measurement,
 } from '@bp-tracker/schema';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Suspense, useMemo, useState } from 'react';
 import { BpBadge } from '@/components/bp-category';
 import { Pager } from '@/components/onyx/Pager';
@@ -69,6 +69,15 @@ function symptomText(m: Measurement): string {
   return real.length === 0 ? '' : real.map((s) => SYMPTOM_LABELS[s]).join(', ');
 }
 
+/**
+ * Sync the URL without a server round trip. Filtering and sorting are entirely
+ * client-side, and Next keeps `useSearchParams` in step with `replaceState`;
+ * `router.replace` would refetch the route on every keystroke.
+ */
+function replaceUrl(url: string) {
+  window.history.replaceState(null, '', url);
+}
+
 function medicineText(m: Measurement): string {
   if (!medicineWasTaken(m.medicineDose)) return 'None';
   const name = m.medicineName.trim();
@@ -79,7 +88,6 @@ function medicineText(m: Measurement): string {
 
 function MeasurementsContent() {
   const { measurements, isLoaded, selectedPatientSlug } = useData();
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const initialQuery = searchParams.get('q') ?? '';
@@ -210,7 +218,7 @@ function MeasurementsContent() {
   function handleSortChange(next: Sort<SortKey>) {
     const dirWord = next.dir === 'asc' ? 'ascending' : 'descending';
     setSortAnnouncement(`Sorted by ${next.key}, ${dirWord}, ${total} readings`);
-    router.replace(buildUrl(next), { scroll: false });
+    replaceUrl(buildUrl(next));
   }
 
   if (!isLoaded) return <MeasurementsSkeleton />;
@@ -233,7 +241,7 @@ function MeasurementsContent() {
             if (val.trim()) q.set('q', val.trim());
             if (sharedParams.sort) q.set('sort', sharedParams.sort);
             const qs = q.toString();
-            router.replace(`${basePath}${qs ? `?${qs}` : ''}`, { scroll: false });
+            replaceUrl(`${basePath}${qs ? `?${qs}` : ''}`);
           }}
           placeholder="Search readings, medicine, symptoms, notes..."
           aria-label="Search readings"

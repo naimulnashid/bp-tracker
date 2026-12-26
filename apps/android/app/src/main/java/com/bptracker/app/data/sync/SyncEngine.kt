@@ -124,7 +124,7 @@ class SyncEngine(
         displayName: String,
     ) {
         if (email.isNotBlank()) {
-            runCatching { remote.upsertProfile(token, userId, email, displayName) }
+            runCatching { remote.upsertProfileIfChanged(token, userId, email, displayName) }
                 .onFailure { Log.w(TAG, "Profile sync skipped", it) }
         }
 

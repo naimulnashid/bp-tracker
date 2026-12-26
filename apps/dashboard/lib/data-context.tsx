@@ -28,7 +28,7 @@ import {
   resolvePatientBySegment,
 } from './routes';
 
-const APP_VERSION = 'dashboard-2.1.0';
+const APP_VERSION = 'dashboard-2.2.1';
 
 export type DataStatus = 'idle' | 'loading' | 'ready' | 'error' | 'unconfigured';
 
@@ -166,17 +166,18 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     setOrderState({ userId, ids: [] });
   }, [userId]);
 
-  const refreshInvites = useCallback(async () => {
-    if (!accessToken) return;
+  const fetchInvites = useCallback(async (): Promise<CaregiverInvite[] | null> => {
+    if (!accessToken) return null;
     try {
       const res = await fetch('/api/caregiver-invites', {
         headers: { authorization: `Bearer ${accessToken}` },
       });
-      if (!res.ok) return;
+      if (!res.ok) return null;
       const json = (await res.json()) as { invites: CaregiverInvite[] };
-      setInvites(json.invites ?? []);
+      return json.invites ?? [];
     } catch {
       // Non-fatal: invites are supplementary to the main data view.
+      return null;
     }
   }, [accessToken]);
 
@@ -192,6 +193,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     setStatus('loading');
     setError(null);
     try {
+      // Started before the data request so both load in parallel; it never rejects.
+      const invitesPromise = fetchInvites();
       const res = await fetch('/api/caregiver-data', {
         headers: { authorization: `Bearer ${accessToken}` },
       });
@@ -205,13 +208,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       setFallbackPatientId((prev) =>
         prev && json.patients.some((p) => p.id === prev) ? prev : null,
       );
-      await refreshInvites();
+      const nextInvites = await invitesPromise;
+      if (nextInvites) setInvites(nextInvites);
       setStatus('ready');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Network error');
       setStatus('error');
     }
-  }, [accessToken, configured, refreshInvites]);
+  }, [accessToken, configured, fetchInvites]);
 
   const acceptInvite = useCallback(
     async (grantId: string) => {

@@ -38,9 +38,12 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -93,6 +96,7 @@ class BpViewModel(
 
     val measurements: StateFlow<List<Measurement>> = container.dao.observeAllActive()
         .map { rows -> rows.map { it.toDomain() } }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val activeCount: StateFlow<Int> = container.dao.observeActiveCount()
@@ -123,19 +127,26 @@ class BpViewModel(
     private val _events = MutableSharedFlow<SnackbarEvent>(extraBufferCapacity = 4)
     val events = _events.asSharedFlow()
 
+    /** Keeps overlapping refreshes in order, so an older read never replaces a newer one. */
+    private val savedAccountsMutex = Mutex()
+
+    private val initialAccountsLoad = viewModelScope.launch { refreshSavedAccounts() }
+
     init {
-        refreshSavedAccounts()
         observeAuthStatus()
     }
 
-    private fun refreshSavedAccounts() {
-        _savedAccounts.value = container.sessionManager.listAccounts().map { acc ->
-            SavedAccountSummary(
-                userId = acc.userId,
-                email = acc.email,
-                displayName = acc.displayName,
-                avatarUrl = acc.avatarUrl,
-            )
+    /** Keystore decryption and JSON parsing run off the main thread. */
+    private suspend fun refreshSavedAccounts() = savedAccountsMutex.withLock {
+        _savedAccounts.value = withContext(Dispatchers.IO) {
+            container.sessionManager.listAccounts().map { acc ->
+                SavedAccountSummary(
+                    userId = acc.userId,
+                    email = acc.email,
+                    displayName = acc.displayName,
+                    avatarUrl = acc.avatarUrl,
+                )
+            }
         }
     }
 
@@ -177,7 +188,7 @@ class BpViewModel(
                     is SessionStatus.NotAuthenticated, is SessionStatus.RefreshFailure -> {
                         val knownOwner = container.settingsStore.getSyncOwnerUserId()
                         val hasLocalData = withContext(Dispatchers.IO) {
-                            container.dao.listAllActive().isNotEmpty()
+                            container.dao.hasActive()
                         }
                         if (knownOwner != null || hasLocalData || !container.remoteClient.isConfigured) {
                             _authGate.value = AuthGateState.Ready(
@@ -187,6 +198,8 @@ class BpViewModel(
                                 displayName = null,
                             )
                         } else {
+                            // The sign-in screen's Cancel button depends on this list.
+                            initialAccountsLoad.join()
                             _authGate.value = AuthGateState.NeedsSignIn
                         }
                     }
@@ -238,7 +251,9 @@ class BpViewModel(
             val current = _authGate.value as? AuthGateState.Ready
             if (current?.userId == targetUserId && current.signedIn) return@launch
 
-            val targetSession = container.sessionManager.getAccountSession(targetUserId)
+            val targetSession = withContext(Dispatchers.IO) {
+                container.sessionManager.getAccountSession(targetUserId)
+            }
             if (targetSession == null) {
                 _events.tryEmit(SnackbarEvent("Account session not found. Please sign in again.", isError = true))
                 addAnotherAccount()
@@ -448,10 +463,7 @@ class BpViewModel(
             )
             withContext(Dispatchers.IO) {
                 container.dao.upsert(MeasurementEntity.fromDomain(m))
-                container.settingsStore.setLastMedicineDose(input.medicineDose)
-                if (input.medicineName.isNotBlank()) {
-                    container.settingsStore.setLastMedicineName(input.medicineName)
-                }
+                container.settingsStore.setLastMedicine(input.medicineDose, input.medicineName)
             }
             container.syncEngine.enqueueBackgroundSync()
             _events.tryEmit(SnackbarEvent("Reading saved.", undoMeasurementId = m.id))
@@ -476,10 +488,7 @@ class BpViewModel(
             )
             withContext(Dispatchers.IO) {
                 container.dao.upsert(MeasurementEntity.fromDomain(updated))
-                container.settingsStore.setLastMedicineDose(input.medicineDose)
-                if (input.medicineName.isNotBlank()) {
-                    container.settingsStore.setLastMedicineName(input.medicineName)
-                }
+                container.settingsStore.setLastMedicine(input.medicineDose, input.medicineName)
             }
             container.syncEngine.enqueueBackgroundSync()
             _events.tryEmit(SnackbarEvent("Reading updated."))

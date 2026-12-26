@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BACKUP_SCHEMA_VERSION } from './backup-version';
 import { MeasurementSchema } from './measurement';
 
 /**
@@ -8,8 +9,6 @@ import { MeasurementSchema } from './measurement';
  * and is the same shape a cloud sync payload will use — keeping manual
  * import/export and eventual Supabase sync interchangeable.
  */
-export const BACKUP_SCHEMA_VERSION = 1 as const;
-
 export const BackupFileSchema = z.object({
   schemaVersion: z.literal(BACKUP_SCHEMA_VERSION),
   exportedAt: z.string().datetime({ offset: true }),

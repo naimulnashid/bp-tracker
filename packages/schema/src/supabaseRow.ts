@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type MedicineDose, type Symptom } from './enums';
+import { type MedicineDose, type Symptom } from './enum-values';
 import { type Measurement } from './measurement';
 
 /** Shared UUID validator for API routes and sync payloads. */

@@ -236,6 +236,27 @@ describe('handleCaregiverDataGet', () => {
     expect(body.byPatient[PATIENT_ID]).toHaveLength(1205);
   });
 
+  it('syncs the own profile before reading profiles', async () => {
+    const events: string[] = [];
+    const client = makeMockClient({
+      profilesSelect: async () => {
+        events.push('profiles read');
+        return { data: [], error: null };
+      },
+    });
+    const res = await handleCaregiverDataGet(new Request('http://localhost/api/caregiver-data'), {
+      readEnv: () => ENV,
+      authenticate: async () => CAREGIVER,
+      createUserClient: () => client,
+      syncProfile: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        events.push('profile synced');
+      },
+    });
+    expect(res.status).toBe(200);
+    expect(events).toEqual(['profile synced', 'profiles read']);
+  });
+
   it('hides raw database error messages on HTTP 500', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const client = makeMockClient({

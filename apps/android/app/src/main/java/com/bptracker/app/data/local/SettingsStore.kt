@@ -61,12 +61,12 @@ class SettingsStore(private val context: Context) {
         context.bpDataStore.edit { it[KEY_HAPTICS] = enabled }
     }
 
-    suspend fun setLastMedicineName(name: String) {
-        context.bpDataStore.edit { it[KEY_LAST_MEDICINE] = name.trim() }
-    }
-
-    suspend fun setLastMedicineDose(dose: MedicineDose) {
-        context.bpDataStore.edit { it[KEY_LAST_MEDICINE_DOSE] = dose.wire }
+    /** Remembers the last dose, and the name when one was entered, in a single disk write. */
+    suspend fun setLastMedicine(dose: MedicineDose, name: String) {
+        context.bpDataStore.edit {
+            it[KEY_LAST_MEDICINE_DOSE] = dose.wire
+            if (name.isNotBlank()) it[KEY_LAST_MEDICINE] = name.trim()
+        }
     }
 
     suspend fun setReminder(enabled: Boolean, hour: Int, minute: Int) {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { ArmUsedSchema, BP_LIMITS, MedicineDoseSchema, SymptomSchema } from './enums';
+import { BP_LIMITS } from './enum-values';
+import { ArmUsedSchema, MedicineDoseSchema, SymptomSchema } from './enums';
 
 /** ISO-8601 timestamp string (e.g. "2026-07-09T08:30:00.000Z"). */
 const isoDateTime = z.string().datetime({ offset: true });

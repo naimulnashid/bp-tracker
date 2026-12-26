@@ -34,6 +34,8 @@ interface GridCell {
   isFuture: boolean;
   readings: Measurement[];
   critical: CriticalReading | null;
+  /** Formatted once per data change, not on every hover re-render. */
+  ariaLabel: string;
 }
 
 interface HoveredCell {
@@ -49,6 +51,19 @@ function pad2(n: number): string {
 function symptomText(m: Measurement): string {
   const real = m.symptoms.filter((s) => s !== 'none');
   return real.length === 0 ? '' : real.map((s) => SYMPTOM_LABELS[s]).join(', ');
+}
+
+function cellAriaLabel(
+  iso: string,
+  readings: Measurement[],
+  critical: CriticalReading | null,
+): string {
+  const day = formatWordedDate(`${iso}T12:00:00`);
+  if (!critical) return `${day}: no readings`;
+  const bp = formatBP(critical.reading.systolic, critical.reading.diastolic);
+  return `${day}: ${bp} mmHg, ${critical.category.label} (${readings.length} reading${
+    readings.length > 1 ? 's' : ''
+  })`;
 }
 
 export function BpYearHeatmap({
@@ -110,6 +125,7 @@ export function BpYearHeatmap({
             isFuture: false,
             readings: [],
             critical: null,
+            ariaLabel: '',
           });
           continue;
         }
@@ -136,6 +152,7 @@ export function BpYearHeatmap({
           isFuture,
           readings,
           critical,
+          ariaLabel: cellAriaLabel(iso, readings, critical),
         });
       }
       return { month: monthIdx, label, cells };
@@ -251,15 +268,6 @@ export function BpYearHeatmap({
                 const isDimmed = activeSpotlight !== null && !cell.isFuture && !matchesSpotlight;
                 const bg = cat ? (dark ? cat.colors.dark.fill : cat.colors.light.fill) : undefined;
 
-                const ariaLabel = cell.critical
-                  ? `${formatWordedDate(`${cell.date}T12:00:00`)}: ${formatBP(
-                      cell.critical.reading.systolic,
-                      cell.critical.reading.diastolic,
-                    )} mmHg, ${cat!.label} (${cell.readings.length} reading${
-                      cell.readings.length > 1 ? 's' : ''
-                    })`
-                  : `${formatWordedDate(`${cell.date}T12:00:00`)}: no readings`;
-
                 return (
                   <button
                     key={cell.date}
@@ -273,7 +281,7 @@ export function BpYearHeatmap({
                     data-spotlight={matchesSpotlight && !cell.isFuture}
                     style={bg ? { background: bg } : undefined}
                     disabled={cell.isFuture}
-                    aria-label={ariaLabel}
+                    aria-label={cell.ariaLabel}
                     aria-pressed={isSelected}
                     onMouseEnter={(e) => {
                       const rect = e.currentTarget.getBoundingClientRect();
