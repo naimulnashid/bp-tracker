@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,12 +25,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SwitchAccount
@@ -63,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -77,9 +79,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.bptracker.app.R
 import com.bptracker.app.data.remote.CLOUD_SYNC_AVAILABLE
 import com.bptracker.app.domain.Measurement
 import com.bptracker.app.domain.MedicineDose
+import com.bptracker.app.ui.components.AppBrandIcon
 import com.bptracker.app.ui.components.AvatarImage
 import com.bptracker.app.ui.components.PrimaryActionButton
 import com.bptracker.app.ui.components.SecondaryActionButton
@@ -199,17 +203,40 @@ fun BpApp(viewModel: BpViewModel) {
                     ?: measurements.firstOrNull()?.medicineDose
                     ?: MedicineDose.None
 
+                val topBarButtonShape = RoundedCornerShape(9.dp)
+                val topBarButtonSize = 40.dp
+
                 Scaffold(
                     containerColor = Onyx.colors.canvas,
                     topBar = {
                         Column {
                             TopAppBar(
                                 title = {
-                                    Text(
-                                        text = screenTitle,
-                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                                        color = Onyx.colors.text,
-                                    )
+                                    if (activeTab != null) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        ) {
+                                            AppBrandIcon(size = 34.dp)
+                                            Text(
+                                                text = stringResource(R.string.app_name),
+                                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                                                color = Onyx.colors.text,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    } else {
+                                        Text(
+                                            text = screenTitle,
+                                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                                            color = Onyx.colors.text,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
                                 },
                                 navigationIcon = {
                                     if (activeTab == null) {
@@ -226,38 +253,66 @@ fun BpApp(viewModel: BpViewModel) {
                                     }
                                 },
                                 actions = {
-                                    // Appearance toggle icon next to Account icon
-                                    IconButton(
-                                        onClick = {
-                                            viewModel.setThemeMode(if (isDark) ThemeMode.Light else ThemeMode.Dark)
-                                        },
-                                        modifier = Modifier.defaultMinSize(minWidth = 52.dp, minHeight = MinTouchTarget),
+                                    Row(
+                                        modifier = Modifier.padding(end = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Icon(
-                                            imageVector = if (isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                                            contentDescription = if (isDark) "Switch to light mode" else "Switch to dark mode",
-                                            tint = Onyx.colors.text,
-                                            modifier = Modifier.size(scaledIconSize(24.dp)),
-                                        )
-                                    }
-                                    // Account picture / switcher button at top right
-                                    if (CLOUD_SYNC_AVAILABLE) {
-                                        IconButton(
-                                            onClick = { showAccountSheet = true },
-                                            modifier = Modifier.defaultMinSize(minWidth = 52.dp, minHeight = MinTouchTarget),
+                                        // Square outlined appearance toggle icon next to Account icon
+                                        Box(
+                                            modifier = Modifier
+                                                .size(48.dp)
+                                                .clip(topBarButtonShape)
+                                                .clickable(
+                                                    role = Role.Button,
+                                                    onClickLabel = if (isDark) "Switch to light mode" else "Switch to dark mode",
+                                                ) {
+                                                    viewModel.setThemeMode(if (isDark) ThemeMode.Light else ThemeMode.Dark)
+                                                },
+                                            contentAlignment = Alignment.Center,
                                         ) {
-                                            AvatarImage(
-                                                avatarUrl = gate.avatarUrl,
-                                                displayName = gate.displayName,
-                                                email = gate.email,
-                                                signedIn = gate.signedIn,
-                                                size = 32.dp,
-                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(topBarButtonSize)
+                                                    .clip(topBarButtonShape)
+                                                    .border(1.dp, Onyx.colors.borderStrong, topBarButtonShape),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                                                    contentDescription = if (isDark) "Switch to light mode" else "Switch to dark mode",
+                                                    tint = Onyx.colors.text,
+                                                    modifier = Modifier.size(22.dp),
+                                                )
+                                            }
+                                        }
+                                        // Square account picture / switcher button at top right
+                                        if (CLOUD_SYNC_AVAILABLE) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(48.dp)
+                                                    .clip(topBarButtonShape)
+                                                    .clickable(
+                                                        role = Role.Button,
+                                                        onClickLabel = "Open account switcher",
+                                                    ) {
+                                                        showAccountSheet = true
+                                                    },
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                AvatarImage(
+                                                    avatarUrl = gate.avatarUrl,
+                                                    displayName = gate.displayName,
+                                                    email = gate.email,
+                                                    signedIn = gate.signedIn,
+                                                    size = topBarButtonSize,
+                                                    shape = topBarButtonShape,
+                                                )
+                                            }
                                         }
                                     }
                                 },
                                 colors = TopAppBarDefaults.topAppBarColors(
-                                    containerColor = Onyx.colors.canvas,
+                                    containerColor = Onyx.colors.topbarBg,
                                     titleContentColor = Onyx.colors.text,
                                 ),
                             )

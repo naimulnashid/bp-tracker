@@ -4,6 +4,12 @@ All notable changes to BP Tracker are recorded in this file.
 
 ## [Unreleased]
 
+## [3.0.2] - 2026-12-31
+
+### Changed
+
+- Android top bar shows the square app icon and app name on the main tabs instead of repeating the active bottom-tab name, and uses square top-right buttons with an outlined appearance toggle (`v3.0.2`, `versionCode 9`).
+
 ### Added
 
 - The project is under the MIT license, and the Geist font's own license is included.

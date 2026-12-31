@@ -26,17 +26,21 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -102,6 +106,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bptracker.app.R
 import com.bptracker.app.domain.BP_CATEGORIES
 import com.bptracker.app.domain.BpCategoryId
 import com.bptracker.app.domain.BpCategoryMeta
@@ -534,12 +539,43 @@ fun <T> FlowChoiceGrid(
     }
 }
 
+/**
+ * Square app icon rendered from the adaptive launcher icon layers, zoomed past the
+ * adaptive safe-zone inset so the heart and ECG mark fill the rounded square cleanly.
+ */
+@Composable
+fun AppBrandIcon(
+    size: Dp = 34.dp,
+    cornerRadius: Dp = 9.dp,
+    modifier: Modifier = Modifier,
+) {
+    val iconShape = RoundedCornerShape(cornerRadius)
+    val layerSize = size * 1.32f
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(size)
+            .clip(iconShape),
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_launcher_background),
+            contentDescription = null,
+            modifier = Modifier.requiredSize(layerSize),
+        )
+        Image(
+            painter = painterResource(R.drawable.ic_launcher_foreground),
+            contentDescription = null,
+            modifier = Modifier.requiredSize(layerSize),
+        )
+    }
+}
+
 private val avatarCache = LruCache<String, ImageBitmap>(16)
 
 /**
- * Circular account avatar that loads a remote profile photo (e.g. Google picture)
+ * Account avatar that loads a remote profile photo (e.g. Google picture)
  * asynchronously with an in-memory cache and falls back cleanly to a Deep Teal
- * user-initial badge or AccountCircle icon when offline or unavailable.
+ * user-initial badge or an account icon when offline or unavailable.
  */
 @Composable
 fun AvatarImage(
@@ -548,6 +584,7 @@ fun AvatarImage(
     email: String?,
     signedIn: Boolean = true,
     size: Dp = 40.dp,
+    shape: Shape = CircleShape,
 ) {
     var bitmap by remember(avatarUrl) {
         mutableStateOf(avatarUrl?.let { avatarCache.get(it) })
@@ -580,15 +617,15 @@ fun AvatarImage(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(size)
-                    .clip(CircleShape)
-                    .border(1.5.dp, Onyx.colors.accent, CircleShape),
+                    .clip(shape)
+                    .border(1.5.dp, Onyx.colors.accent, shape),
             )
         }
         signedIn && initial != null -> {
             Box(
                 modifier = Modifier
                     .size(size)
-                    .clip(CircleShape)
+                    .clip(shape)
                     .background(Onyx.colors.accentFill),
                 contentAlignment = Alignment.Center,
             ) {
@@ -599,6 +636,22 @@ fun AvatarImage(
                         fontSize = (size.value * 0.44f).sp,
                     ),
                     color = Onyx.colors.onAccent,
+                )
+            }
+        }
+        shape != CircleShape -> {
+            Box(
+                modifier = Modifier
+                    .size(size)
+                    .clip(shape)
+                    .border(1.dp, Onyx.colors.borderStrong, shape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Person,
+                    contentDescription = "Account",
+                    tint = if (signedIn) Onyx.colors.accentBright else Onyx.colors.text,
+                    modifier = Modifier.size(size * 0.55f),
                 )
             }
         }
