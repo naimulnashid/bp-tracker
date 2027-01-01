@@ -568,7 +568,7 @@ export function PublicShowcase() {
             </Card>
           </div>
 
-          <BpYearHeatmap measurements={measurements} year={2026} />
+          <BpYearHeatmap measurements={measurements} period={2026} />
 
           {/* Live Analysis Snapshot Preview */}
           <div className="mt-4 grid gap-4 lg:grid-cols-2">

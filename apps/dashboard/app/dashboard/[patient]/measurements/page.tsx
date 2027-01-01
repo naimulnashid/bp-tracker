@@ -13,7 +13,7 @@ import {
   type Measurement,
 } from '@bp-tracker/schema';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useMemo, useState } from 'react';
+import { Fragment, Suspense, useMemo, useState } from 'react';
 import { BpBadge } from '@/components/bp-category';
 import { Pager } from '@/components/onyx/Pager';
 import { clampPage, pageCount, TABLE_PAGE_SIZE } from '@/components/onyx/pagerRules';
@@ -269,12 +269,12 @@ function MeasurementsContent() {
       ) : (
         <section className="card">
           <div
-            className="overflow-x-auto"
+            className="readings-wrap overflow-x-auto"
             role="region"
             aria-labelledby="measurements-table-caption"
             tabIndex={0}
           >
-            <table className="table min-w-[1020px]">
+            <table className="table readings-table">
               <caption id="measurements-table-caption" className="sr-only">
                 Blood pressure measurements
               </caption>
@@ -289,28 +289,28 @@ function MeasurementsContent() {
                   />
                   <SortHeader
                     column="systolic"
-                    label="Systolic"
+                    label="Sys"
                     sort={sort}
                     numeric
                     onSort={handleSortChange}
                   />
                   <SortHeader
                     column="diastolic"
-                    label="Diastolic"
+                    label="Dia"
                     sort={sort}
                     numeric
                     onSort={handleSortChange}
                   />
                   <SortHeader
                     column="pulsePressure"
-                    label="Pulse pressure"
+                    label="PP"
                     sort={sort}
                     numeric
                     onSort={handleSortChange}
                   />
                   <SortHeader
                     column="pulse"
-                    label="Pulse (bpm)"
+                    label="Pulse"
                     sort={sort}
                     numeric
                     onSort={handleSortChange}
@@ -334,60 +334,69 @@ function MeasurementsContent() {
                     sort={sort}
                     onSort={handleSortChange}
                   />
-                  <SortHeader
-                    column="notes"
-                    label="Notes"
-                    sort={sort}
-                    fill
-                    onSort={handleSortChange}
-                  />
+                  <SortHeader column="notes" label="Notes" sort={sort} onSort={handleSortChange} />
                 </tr>
               </thead>
               <tbody>
                 {visible.map(({ m, med, sym, pulseCat, pulsePressure, pulsePressureBand }) => (
-                  <tr key={m.id}>
-                    <td className="num">
-                      <time dateTime={m.datetime}>{formatDateTime(m.datetime)}</time>
-                    </td>
-                    <td className="num font-semibold" style={{ color: 'var(--systolic)' }}>
-                      {m.systolic}
-                    </td>
-                    <td className="num font-semibold" style={{ color: 'var(--diastolic)' }}>
-                      {m.diastolic}
-                    </td>
-                    <td
-                      className="num font-semibold"
-                      style={
-                        pulsePressureBand !== 'normal' ? { color: 'var(--danger)' } : undefined
-                      }
-                    >
-                      <span className="inline-flex items-center justify-end gap-1.5">
-                        <span>{pulsePressure}</span>
-                        {pulsePressureBand !== 'normal' ? (
-                          <span className="rounded-pill border border-current px-1.5 py-0.5 text-xs font-semibold leading-none">
-                            {pulsePressureBand === 'wide' ? 'Wide' : 'Narrow'}
-                          </span>
-                        ) : null}
-                      </span>
-                    </td>
-                    <td className="num">
-                      <span className="inline-flex items-center justify-end gap-1.5">
-                        <span>{m.pulse}</span>
-                        {pulseCat.id !== 'normal' ? <PulseBadge pulse={m.pulse} size="sm" /> : null}
-                      </span>
-                    </td>
-                    <td>
-                      <BpBadge systolic={m.systolic} diastolic={m.diastolic} size="sm" />
-                    </td>
-                    <td>{ARM_USED_LABELS[m.armUsed]}</td>
-                    <td>{med}</td>
-                    <td className="text-text-dim" title={sym || undefined}>
-                      {sym || '-'}
-                    </td>
-                    <td className="cell-fill text-text-dim" title={m.notes || undefined}>
-                      {m.notes || '-'}
-                    </td>
-                  </tr>
+                  <Fragment key={m.id}>
+                    <tr>
+                      <td className="num">
+                        <time dateTime={m.datetime}>{formatDateTime(m.datetime)}</time>
+                      </td>
+                      <td className="num font-semibold" style={{ color: 'var(--systolic)' }}>
+                        {m.systolic}
+                      </td>
+                      <td className="num font-semibold" style={{ color: 'var(--diastolic)' }}>
+                        {m.diastolic}
+                      </td>
+                      <td
+                        className="num font-semibold"
+                        style={
+                          pulsePressureBand !== 'normal' ? { color: 'var(--danger)' } : undefined
+                        }
+                      >
+                        <span className="inline-flex items-center justify-end gap-1.5">
+                          <span>{pulsePressure}</span>
+                          {pulsePressureBand !== 'normal' ? (
+                            <span className="rounded-pill border border-current px-1.5 py-0.5 text-xs font-semibold leading-none">
+                              {pulsePressureBand === 'wide' ? 'Wide' : 'Narrow'}
+                            </span>
+                          ) : null}
+                        </span>
+                      </td>
+                      <td className="num">
+                        <span className="inline-flex items-center justify-end gap-1.5">
+                          <span>{m.pulse}</span>
+                          {pulseCat.id !== 'normal' ? (
+                            <PulseBadge pulse={m.pulse} size="sm" />
+                          ) : null}
+                        </span>
+                      </td>
+                      <td>
+                        <BpBadge systolic={m.systolic} diastolic={m.diastolic} size="sm" />
+                      </td>
+                      <td>{m.armUsed === 'left' ? 'Left' : 'Right'}</td>
+                      <td className="cell-medicine" title={med}>
+                        {med}
+                      </td>
+                      <td className="cell-symptoms text-text-dim" title={sym || undefined}>
+                        {sym || '-'}
+                      </td>
+                      <td className="cell-notes text-text-dim" title={m.notes || undefined}>
+                        {m.notes || '-'}
+                      </td>
+                    </tr>
+                    {sym || m.notes ? (
+                      <tr className="reading-detail">
+                        <td colSpan={8}>
+                          {sym ? <span className="font-semibold text-text">{sym}</span> : null}
+                          {sym && m.notes ? ' · ' : null}
+                          {m.notes}
+                        </td>
+                      </tr>
+                    ) : null}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

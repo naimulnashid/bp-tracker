@@ -165,6 +165,53 @@ h3 {
   padding: 4px 2px;
 }
 
+/* Measurements: nothing scrolls sideways. Medicine, symptoms and notes share what the figures
+   leave and end in an ellipsis, with the full text in the cell's title. Where that is too little
+   (the 1024px page a phone gets, which has no hover either), symptoms and notes go in full on a
+   line of their own under the reading. */
+.readings-wrap {
+  container-type: inline-size;
+}
+.readings-table .cell-medicine,
+.readings-table .cell-symptoms,
+.readings-table .cell-notes {
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.readings-table .cell-medicine {
+  width: 38%;
+}
+.readings-table .cell-symptoms {
+  width: 24%;
+}
+.readings-table .cell-notes {
+  width: 38%;
+}
+.reading-detail {
+  display: none;
+}
+@container (max-width: 1100px) {
+  .readings-wrap .table :is(th, td):nth-child(n + 9) {
+    display: none;
+  }
+  .readings-wrap .table :is(th, td) {
+    padding-inline: 0.5rem;
+  }
+  .readings-table .cell-medicine {
+    width: 100%;
+  }
+  .reading-detail {
+    display: table-row;
+  }
+  .table .reading-detail td {
+    border-top: 0;
+    padding-top: 0;
+    white-space: normal;
+    color: var(--text-dim);
+  }
+}
+
 .bp-hm-grid {
   display: grid;
   grid-template-columns: 2.8rem repeat(31, minmax(12px, 1fr));

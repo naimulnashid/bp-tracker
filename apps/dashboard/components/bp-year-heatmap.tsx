@@ -21,13 +21,11 @@ import { ChevronDown, X } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 import { BpBadge, BpCategoryDisclaimer } from '@/components/bp-category';
 import { PulseBadge } from '@/components/pulse-category';
+import { periodMonths, periodText, type ChartPeriod } from '@/lib/chart-period';
 import { formatBP, formatTime, formatWordedDate } from '@/lib/format';
 import { usePrefersDark } from '@/lib/use-prefers-dark';
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 interface GridCell {
-  month: number;
   day: number;
   valid: boolean;
   date: string | null;
@@ -69,14 +67,16 @@ function cellAriaLabel(
 export function BpYearHeatmap({
   measurements,
   initialDate = null,
-  year: controlledYear,
+  period: controlledPeriod,
 }: {
   measurements: Measurement[];
   initialDate?: string | null;
-  year?: number;
+  /** Given, the page chooses it; otherwise the card has a year menu of its own. */
+  period?: ChartPeriod;
 }) {
   const dark = usePrefersDark();
-  const todayIso = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
+  const [now] = useState(() => new Date());
+  const todayIso = useMemo(() => format(now, 'yyyy-MM-dd'), [now]);
   const currentYear = Number(todayIso.slice(0, 4));
 
   const byDay = useMemo(() => groupByDay(measurements), [measurements]);
@@ -96,7 +96,7 @@ export function BpYearHeatmap({
       : (years[0] ?? currentYear);
 
   const [uncontrolledYear, setUncontrolledYear] = useState<number>(initialYear);
-  const year = controlledYear ?? uncontrolledYear;
+  const period = controlledPeriod ?? uncontrolledYear;
   const [selectedDate, setSelectedDate] = useState<string | null>(initialDate);
   const [hovered, setHovered] = useState<HoveredCell | null>(null);
   const [pinnedCategory, setPinnedCategory] = useState<BpCategoryId | null>(null);
@@ -112,13 +112,13 @@ export function BpYearHeatmap({
       number
     >;
 
-    const builtRows = MONTHS.map((label, monthIdx) => {
-      const daysInMonth = getDaysInMonth(new Date(year, monthIdx, 1));
+    const builtRows = periodMonths(period, now).map((month) => {
+      const daysInMonth = getDaysInMonth(month);
+      const monthIso = format(month, 'yyyy-MM');
       const cells: GridCell[] = [];
       for (let d = 1; d <= 31; d++) {
         if (d > daysInMonth) {
           cells.push({
-            month: monthIdx,
             day: d,
             valid: false,
             date: null,
@@ -129,7 +129,7 @@ export function BpYearHeatmap({
           });
           continue;
         }
-        const iso = `${year}-${pad2(monthIdx + 1)}-${pad2(d)}`;
+        const iso = `${monthIso}-${pad2(d)}`;
         const isFuture = iso > todayIso;
         const readings = byDay.get(iso) ?? [];
         const critical = readings.length > 0 ? mostCriticalReading(readings) : null;
@@ -145,7 +145,6 @@ export function BpYearHeatmap({
           }
         }
         cells.push({
-          month: monthIdx,
           day: d,
           valid: true,
           date: iso,
@@ -155,7 +154,12 @@ export function BpYearHeatmap({
           ariaLabel: cellAriaLabel(iso, readings, critical),
         });
       }
-      return { month: monthIdx, label, cells };
+      return {
+        month: monthIso,
+        label: format(month, 'MMM'),
+        title: format(month, 'MMMM yyyy'),
+        cells,
+      };
     });
 
     return {
@@ -164,11 +168,11 @@ export function BpYearHeatmap({
       elevatedDaysInYear: elevated,
       countsByCat: catCounts,
     };
-  }, [byDay, todayIso, year]);
+  }, [byDay, todayIso, period, now]);
 
   const selectedReadings = selectedDate ? (byDay.get(selectedDate) ?? []) : [];
 
-  const summaryText = `${trackedDaysInYear} day${trackedDaysInYear === 1 ? '' : 's'} tracked in ${year}${
+  const summaryText = `${trackedDaysInYear} day${trackedDaysInYear === 1 ? '' : 's'} tracked${period === 'recent' ? ',' : ' in'} ${periodText(period, now)}${
     elevatedDaysInYear > 0 ? ` · ${elevatedDaysInYear} hypertensive` : ''
   }`;
 
@@ -179,11 +183,11 @@ export function BpYearHeatmap({
           <h2 id="bp-year-heatmap-title" className="onyx-h2 text-text">
             Blood pressure severity
           </h2>
-          {controlledYear === undefined && years.length > 1 ? (
+          {controlledPeriod === undefined && years.length > 1 ? (
             <div className="relative inline-flex items-center">
               <select
                 aria-label="Select heatmap year"
-                value={year}
+                value={uncontrolledYear}
                 onChange={(e) => {
                   setUncontrolledYear(Number(e.target.value));
                   setSelectedDate(null);
@@ -241,7 +245,7 @@ export function BpYearHeatmap({
         <div
           className="bp-hm-grid"
           role="grid"
-          aria-label={`Daily blood pressure severity ${year}`}
+          aria-label={`Daily blood pressure severity, ${periodText(period, now)}`}
         >
           <div aria-hidden />
           {Array.from({ length: 31 }, (_, i) => (
@@ -252,7 +256,9 @@ export function BpYearHeatmap({
 
           {rows.map((row) => (
             <Fragment key={row.month}>
-              <div className="bp-hm-month">{row.label}</div>
+              <div className="bp-hm-month" title={row.title}>
+                {row.label}
+              </div>
               {row.cells.map((cell) => {
                 if (!cell.valid || !cell.date) {
                   return (

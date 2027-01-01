@@ -161,7 +161,7 @@ function YearMap() {
           <SkText>Blood pressure severity</SkText>
         </h2>
         <span className="text-sm">
-          <SkText>300 days tracked in 2026</SkText>
+          <SkText>300 days tracked, Jan 2026 to Dec 2026</SkText>
         </span>
       </div>
       <div className="bp-hm-wrap" aria-hidden>
@@ -239,7 +239,7 @@ export function OverviewSkeleton() {
         <h2 className="onyx-h2">
           <SkText>Trends</SkText>
         </h2>
-        <Skeleton height={37} width={84} round />
+        <Skeleton height={37} width={156} round />
       </div>
       <SkCard title="Blood pressure">
         <ChartBlock height={280} legend={['Systolic', 'Diastolic']} />
@@ -367,14 +367,14 @@ export function MeasurementsSkeleton() {
         />
       </div>
       <section className="card">
-        <div className="overflow-x-auto">
+        <div className="readings-wrap overflow-x-auto">
           <SkeletonTable
             headers={[
               'Date & time',
-              'Systolic',
-              'Diastolic',
-              'Pulse pressure',
-              'Pulse (bpm)',
+              'Sys',
+              'Dia',
+              'PP',
+              'Pulse',
               'BP category',
               'Arm',
               'Medicine',

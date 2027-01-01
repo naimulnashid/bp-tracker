@@ -27,6 +27,7 @@ import { PulseBadge } from '@/components/pulse-category';
 import { TrendLineChart, type ChartReferenceLine } from '@/components/trend-line-chart';
 import { Card, ChartLegend, EmptyState, LABEL, PageHeader, StatTile } from '@/components/ui';
 import { useData } from '@/lib/data-context';
+import { isInPeriod, periodForDate, type ChartPeriod } from '@/lib/chart-period';
 import { formatBP, formatDateTime } from '@/lib/format';
 
 const WHO_REF_LINES: ChartReferenceLine[] = [
@@ -122,7 +123,8 @@ function PatientOverviewContent() {
   const searchParams = useSearchParams();
   const initialDate = searchParams.get('date');
 
-  const currentYear = new Date().getFullYear();
+  const [now] = useState(() => new Date());
+  const currentYear = now.getFullYear();
   const availableYears = useMemo(() => {
     const set = new Set<number>([currentYear]);
     for (const m of measurements) {
@@ -132,11 +134,7 @@ function PatientOverviewContent() {
     return [...set].sort((a, b) => b - a);
   }, [measurements, currentYear]);
 
-  const initialYear =
-    initialDate && /^\d{4}-\d{2}-\d{2}$/.test(initialDate)
-      ? Number(initialDate.slice(0, 4))
-      : currentYear;
-  const [chartYear, setChartYear] = useState<number>(initialYear);
+  const [period, setPeriod] = useState<ChartPeriod>(() => periodForDate(initialDate, now));
 
   const alerts = useMemo(() => computeSafetyAlerts(measurements), [measurements]);
   const cmp7d = useMemo(() => computeWindowComparison(measurements, 7), [measurements]);
@@ -145,21 +143,24 @@ function PatientOverviewContent() {
   const pp30 = useMemo(() => computePulsePressure(last30), [last30]);
   const tir30 = useMemo(() => computeTimeInRange(last30), [last30]);
 
-  const yearMeasurements = useMemo(
-    () => measurements.filter((m) => parseISO(m.datetime).getFullYear() === chartYear),
-    [measurements, chartYear],
+  const periodDaily = useMemo(
+    () =>
+      averagesByPeriod(
+        measurements.filter((m) => isInPeriod(m.datetime, period, now)),
+        'day',
+      ),
+    [measurements, period, now],
   );
-  const yearDaily = useMemo(() => averagesByPeriod(yearMeasurements, 'day'), [yearMeasurements]);
 
-  const peakYearBp = useMemo(() => {
-    if (yearDaily.length === 0) return null;
-    return yearDaily.reduce((best, cur) => (cur.systolic > best.systolic ? cur : best));
-  }, [yearDaily]);
+  const peakBp = useMemo(() => {
+    if (periodDaily.length === 0) return null;
+    return periodDaily.reduce((best, cur) => (cur.systolic > best.systolic ? cur : best));
+  }, [periodDaily]);
 
-  const peakYearPulse = useMemo(() => {
-    if (yearDaily.length === 0) return null;
-    return yearDaily.reduce((best, cur) => (cur.pulse > best.pulse ? cur : best));
-  }, [yearDaily]);
+  const peakPulse = useMemo(() => {
+    if (periodDaily.length === 0) return null;
+    return periodDaily.reduce((best, cur) => (cur.pulse > best.pulse ? cur : best));
+  }, [periodDaily]);
 
   const latest = measurements[0];
   const latestSymptoms = latest ? symptomList(latest) : '';
@@ -299,15 +300,18 @@ function PatientOverviewContent() {
       <div className="mt-6 mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="onyx-h2 text-text">Trends</h2>
         <div className="relative inline-flex items-center">
-          <label htmlFor="overview-chart-year" className="sr-only">
-            Select year
+          <label htmlFor="overview-chart-period" className="sr-only">
+            Select period
           </label>
           <select
-            id="overview-chart-year"
-            value={chartYear}
-            onChange={(e) => setChartYear(Number(e.target.value))}
+            id="overview-chart-period"
+            value={period}
+            onChange={(e) =>
+              setPeriod(e.target.value === 'recent' ? 'recent' : Number(e.target.value))
+            }
             className="appearance-none rounded-pill border border-border-strong bg-surface-inset py-1.5 pl-3.5 pr-8 text-sm font-semibold text-text tabular-nums hover:border-accent"
           >
+            <option value="recent">Last 12 months</option>
             {availableYears.map((y) => (
               <option key={y} value={y}>
                 {y}
@@ -325,16 +329,16 @@ function PatientOverviewContent() {
       <Card
         title="Blood pressure"
         callout={
-          peakYearBp ? (
+          peakBp ? (
             <>
-              Peak <strong>{formatBP(peakYearBp.systolic, peakYearBp.diastolic)} mmHg</strong> ·{' '}
-              {format(peakYearBp.date, 'd MMM')}
+              Peak <strong>{formatBP(peakBp.systolic, peakBp.diastolic)} mmHg</strong> ·{' '}
+              {format(peakBp.date, 'd MMM')}
             </>
           ) : undefined
         }
       >
         <TrendLineChart
-          data={yearDaily}
+          data={periodDaily}
           period="day"
           unit="mmHg"
           height={280}
@@ -357,16 +361,15 @@ function PatientOverviewContent() {
         className="mt-4"
         title="Pulse"
         callout={
-          peakYearPulse ? (
+          peakPulse ? (
             <>
-              Peak <strong>{peakYearPulse.pulse} bpm</strong> ·{' '}
-              {format(peakYearPulse.date, 'd MMM')}
+              Peak <strong>{peakPulse.pulse} bpm</strong> · {format(peakPulse.date, 'd MMM')}
             </>
           ) : undefined
         }
       >
         <TrendLineChart
-          data={yearDaily}
+          data={periodDaily}
           period="day"
           unit="bpm"
           height={240}
@@ -377,7 +380,7 @@ function PatientOverviewContent() {
         <ChartLegend items={[{ name: 'Pulse', color: 'var(--pulse)' }]} />
       </Card>
 
-      <BpYearHeatmap measurements={measurements} initialDate={initialDate} year={chartYear} />
+      <BpYearHeatmap measurements={measurements} initialDate={initialDate} period={period} />
     </>
   );
 }

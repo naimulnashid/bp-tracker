@@ -8,6 +8,11 @@ All notable changes to BP Tracker are recorded in this file.
 
 - `npm run demo` opens the caregiver dashboard on an invented family, with sign-in, invitations and two years of readings, and needs no Supabase project. `npm run demo:shots` takes a picture of every page, and `npm run demo:data` writes the readings as backup files for the Android app.
 
+### Fixed
+
+- The Overview opens on the last 12 months, so its charts and severity calendar are no longer empty at the start of a year. Each calendar year is still in the menu.
+- The Measurements table fits its page. Symptoms and notes were out of sight to the right; on a narrow screen they now have a line of their own under the reading, in full.
+
 ## [3.0.2] - 2026-12-31
 
 ### Changed
