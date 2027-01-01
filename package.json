@@ -15,7 +15,10 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,md}\"",
-    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,md}\""
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,md}\"",
+    "demo:data": "node scripts/demo/make-demo-data.mjs",
+    "demo": "node scripts/demo/demo.mjs",
+    "demo:shots": "node scripts/demo/demo-shots.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

@@ -4,6 +4,10 @@ All notable changes to BP Tracker are recorded in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `npm run demo` opens the caregiver dashboard on an invented family, with sign-in, invitations and two years of readings, and needs no Supabase project. `npm run demo:shots` takes a picture of every page, and `npm run demo:data` writes the readings as backup files for the Android app.
+
 ## [3.0.2] - 2026-12-31
 
 ### Changed

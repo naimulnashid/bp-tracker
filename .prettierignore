@@ -12,3 +12,4 @@ apps/android
 apps/dashboard/app/onyx
 apps/dashboard/components/onyx
 video
+scripts/shots.mjs

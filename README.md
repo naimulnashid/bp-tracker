@@ -155,6 +155,14 @@ Run the dashboard locally:
 npm run dashboard
 ```
 
+Try the dashboard on an invented family, with no Supabase project (Node.js 22.18 or later):
+
+```bash
+npm run demo
+```
+
+Open http://127.0.0.1:7942/login and sign in as `nadia@example.com` with the password `demo-password`. `tanvir@example.com`, with the same password, is an account with no patients yet. `npm run demo:shots` takes a picture of every page in both themes, and `npm run demo:data` writes the same readings as backup files for the offline Android app to import.
+
 ## Security, Contributing, License & Support
 
 - **Security:** See [SECURITY.md](SECURITY.md) for vulnerability reporting and security architecture.
